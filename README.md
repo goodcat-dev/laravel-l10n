@@ -547,6 +547,22 @@ route('foo', { id: 1, lang: 'it' });
 
 All Ziggy arguments are forwarded, including an explicit configuration object as the fourth argument. Calling `route()` without a route name returns Ziggy's `Router` instance as usual.
 
+#### Translated Route Keys
+
+Ziggy's manifest already describes model bindings. L10n adds the canonical locale to the manifest produced by `@routes` and `php artisan ziggy:generate`. After updating the helper, regenerate any static manifest.
+
+For `blog/{post:slug}`, pass the canonical route name and the model's slug map, for example a Spatie model passed directly as an Inertia prop:
+
+```js
+import { route } from '@/l10n';
+
+const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
+
+route('blog.show', { post, lang: 'it' });
+```
+
+The same fallback and `useRoute({ keyResolver })` rules as Wayfinder apply. For a manifest built manually in PHP, use `(new \Goodcat\L10n\Ziggy\LocalizedZiggy(new \Tighten\Ziggy\Ziggy))->toArray()`. If you provide a custom `ziggy.output` formatter, wrap the `Ziggy` instance with `LocalizedZiggy` before serializing it.
+
 ### Custom Locale Sources and Matching
 
 The published helpers also export `useRoute()`. Pass `getLocale` to read the current locale from your app, including during server-side rendering:

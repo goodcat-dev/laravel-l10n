@@ -46,7 +46,8 @@ class GenerateWayfinderMetadata
             }
 
             $routeName = Str::beforeLast($name, '.');
-            $locales = [RegisterWayfinderCanonicalRoute::MARKER => $route->locale()];
+            $canonicalLocale = $route->locale();
+            $locales = [RegisterWayfinderCanonicalRoute::MARKER => $canonicalLocale];
 
             /** @var array<string, string> $translations */
             $translations = $route->getAction('translations') ?? [];
@@ -57,6 +58,7 @@ class GenerateWayfinderMetadata
 
             $metadata = json_encode([
                 'name' => $routeName,
+                'canonicalLocale' => $canonicalLocale,
                 'locales' => $locales,
                 'bindings' => $bindings->all(),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);

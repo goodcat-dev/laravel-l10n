@@ -161,6 +161,7 @@ it('generates the canonical marker and binding metadata with Wayfinder', functio
             ->toContain('export default example')
             ->toContain('// <l10n-wayfinder-metadata>')
             ->toContain('Object.defineProperty(example, "__l10n", { value:')
+            ->toContain('"canonicalLocale":"fr"')
             ->toContain('"locales":{"__canonical":"fr","es":"es","pt_BR":"pt_BR"}')
             ->toContain('"bindings":{"post":"slug"}')
             ->toContain('// </l10n-wayfinder-metadata>');

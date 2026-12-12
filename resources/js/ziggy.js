@@ -22,9 +22,86 @@ function defaultMatchLocale(locale, availableLocales) {
     return fallback;
 }
 
+function defaultKeyResolver(value, { field, locale }) {
+    const translations = value[field];
+
+    if (translations === null || (Array.isArray(translations) && translations.length === 0)) {
+        return null;
+    }
+
+    if (typeof translations !== 'object' || Array.isArray(translations)) {
+        return undefined;
+    }
+
+    const key = Object.hasOwn(translations, locale) ? translations[locale] : undefined;
+
+    return (typeof key === 'string' && key !== '') || typeof key === 'number' ? key : null;
+}
+
+function getZiggyConfig() {
+    if (typeof Ziggy !== 'undefined') {
+        return Ziggy;
+    }
+
+    if (!globalThis.Ziggy) {
+        ziggy();
+    }
+
+    return globalThis.Ziggy;
+}
+
+function resolveRouteParams(params, definition, defaults, locale, route, keyResolver) {
+    const bindings = definition?.bindings;
+
+    if (!locale || !bindings || !params || typeof params !== 'object') {
+        return { params };
+    }
+
+    const segments = (definition.parameters ?? Object.keys(bindings)).filter(name => !defaults?.[name]);
+    let values = params;
+
+    if (Array.isArray(params)) {
+        values = params.reduce((values, value, index) => {
+            if (index < segments.length) {
+                return { ...values, [segments[index]]: value };
+            }
+
+            return typeof value === 'object' ? { ...values, ...value } : { ...values, [value]: '' };
+        }, {});
+    } else if (segments.length === 1 && !Object.hasOwn(params, segments[0])
+        && (Object.hasOwn(params, Object.values(bindings)[0]) || Object.hasOwn(params, 'id'))) {
+        values = { [segments[0]]: params };
+    }
+
+    const resolved = { ...values };
+    let replaced = false;
+
+    for (const [parameter, field] of Object.entries(bindings)) {
+        const value = resolved[parameter];
+
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            continue;
+        }
+
+        const key = keyResolver(value, { field, locale, parameter, route });
+
+        if (key === null) {
+            return { missing: parameter };
+        }
+
+        if (key !== undefined) {
+            resolved[parameter] = key;
+            replaced = true;
+        }
+    }
+
+    return { params: replaced ? resolved : params };
+}
+
 export function useRoute({
     getLocale = () => globalThis.document?.documentElement.lang,
     matchLocale = defaultMatchLocale,
+    keyResolver = defaultKeyResolver,
 } = {}) {
     return function (name, params, absolute = true, config) {
         if (name === undefined) {
@@ -37,31 +114,50 @@ export function useRoute({
             ({ lang, ...params } = params);
         }
 
+        const manifest = config ?? getZiggyConfig();
+        const routes = manifest?.routes ?? {};
+        const canonicalLocale = routes[name]?.__l10n?.canonicalLocale;
         const locale = lang ?? getLocale();
+        let selected = name;
+        let selectedLocale = canonicalLocale;
 
-        if (locale) {
-            const router = ziggy(undefined, undefined, absolute, config);
-            let localized = [`${name}.${locale}`, `${name}.${locale.replaceAll('-', '_')}`]
-                .find(candidate => router.has(candidate));
+        if (locale && locale !== canonicalLocale) {
+            const prefix = `${name}.`;
+            let match = [locale, locale.replaceAll('-', '_')].find(candidate => Object.hasOwn(routes, `${prefix}${candidate}`));
 
-            if (!localized && lang == null) {
-                const routes = (config ?? (typeof Ziggy === 'undefined' ? globalThis.Ziggy : Ziggy))?.routes ?? {};
-                const prefix = `${name}.`;
+            if (!match && lang == null) {
                 const availableLocales = Object.keys(routes)
                     .filter(candidate => candidate.startsWith(prefix))
                     .map(candidate => candidate.slice(prefix.length))
                     .filter(candidate => candidate !== '' && !candidate.includes('.'));
-                const match = matchLocale(locale, availableLocales);
 
-                if (match != null && availableLocales.includes(match)) {
-                    localized = `${prefix}${match}`;
+                if (canonicalLocale) {
+                    availableLocales.unshift(canonicalLocale);
                 }
+
+                const fallback = matchLocale(locale, availableLocales);
+                match = availableLocales.includes(fallback) ? fallback : undefined;
             }
 
-            name = localized ?? name;
+            if (match && match !== canonicalLocale) {
+                selected = `${prefix}${match}`;
+                selectedLocale = match;
+            }
         }
 
-        return ziggy(name, params, absolute, config);
+        let resolved = resolveRouteParams(params, routes[selected], manifest?.defaults, selectedLocale, name, keyResolver);
+
+        if (resolved.missing && selected !== name && canonicalLocale && lang == null) {
+            selected = name;
+            selectedLocale = canonicalLocale;
+            resolved = resolveRouteParams(params, routes[selected], manifest?.defaults, selectedLocale, name, keyResolver);
+        }
+
+        if (resolved.missing) {
+            throw new Error(`Missing localized route key for "${resolved.missing}" on "${name}" (${selectedLocale}).`);
+        }
+
+        return ziggy(selected, resolved.params, absolute, manifest);
     };
 }
 

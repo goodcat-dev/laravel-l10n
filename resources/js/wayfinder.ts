@@ -9,6 +9,7 @@ export type LocalizedRoutes<T> = Record<string, T> & { __canonical: T };
 
 export type WayfinderRouteMetadata = {
     name: string;
+    canonicalLocale?: string;
     locales: Readonly<Record<string, string>> & { __canonical: string };
     bindings: Readonly<Record<string, string | null>>;
 };

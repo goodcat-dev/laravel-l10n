@@ -15,8 +15,10 @@ use Goodcat\L10n\Mixin\LocalizedRouter;
 use Goodcat\L10n\Mixin\LocalizedRouteRegistrar;
 use Goodcat\L10n\Routing\LocaleMatcher as DefaultLocaleMatcher;
 use Goodcat\L10n\Routing\LocalizedUrlGenerator;
+use Goodcat\L10n\Ziggy\Output;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -29,6 +31,8 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use ReflectionException;
+use Tighten\Ziggy\Output\Json as ZiggyJson;
+use Tighten\Ziggy\Ziggy;
 
 class L10nServiceProvider extends ServiceProvider
 {
@@ -73,6 +77,21 @@ class L10nServiceProvider extends ServiceProvider
         Event::listen(LocaleUpdated::class, RegisterLocalizedViewsPath::class);
         Event::listen(CommandStarting::class, RegisterWayfinderCanonicalRoute::class);
         Event::listen(CommandFinished::class, GenerateWayfinderMetadata::class);
+
+        if (class_exists(Ziggy::class)) {
+            $config = $this->app->make(Repository::class);
+            $outputs = [
+                'file' => Output\File::class,
+                'merge_script' => Output\MergeScript::class,
+                'script' => Output\Script::class,
+            ];
+
+            if (class_exists(ZiggyJson::class)) {
+                $outputs['json'] = Output\Json::class;
+            }
+
+            $config->set('ziggy.output', array_replace($outputs, $config->get('ziggy.output') ?? []));
+        }
     }
 
     /**

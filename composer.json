@@ -1,6 +1,6 @@
 {
     "name": "goodcat/laravel-l10n",
-    "description": "An opinionated Laravel package for app localization",
+    "description": "An opinionated Laravel package for route localization",
     "license": "MIT",
     "autoload": {
         "psr-4": {

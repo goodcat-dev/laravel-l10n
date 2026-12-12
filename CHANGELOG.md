@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - Adds `useRoute()` with optional `getLocale` and `matchLocale` hooks for Wayfinder and Ziggy.
 - Resolves translated route keys in Wayfinder, with a default resolver for Spatie translation maps.
+- Resolves translated route keys in Ziggy using its bindings and the canonical locale.
 
 ### Changed
 

@@ -139,3 +139,66 @@ globalThis.Ziggy = explicit;
 currentLocale = 'es-MX';
 assert.equal(localizedRoute('example', 12, false), '/es/ejemplo/12');
 delete globalThis.Ziggy;
+
+const blogDefinition = uri => ({
+    ...definition(uri),
+    parameters: ['post'],
+    bindings: { post: 'slug' },
+});
+const blog = {
+    ...explicit,
+    routes: {
+        'blog.show': { ...blogDefinition('blog/{post}'), __l10n: { canonicalLocale: 'en' } },
+        'blog.show.it': blogDefinition('it/diario/{post}'),
+        'blog.show.en_GB': blogDefinition('en-gb/blog/{post}'),
+    },
+};
+const post = { slug: { en: 'hello', it: 'ciao' } };
+const untranslated = { slug: { en: 'hello' } };
+const blogRoute = useRoute({ getLocale: () => 'it_CH' });
+
+assert.equal(blogRoute('blog.show', { post }, false, blog), '/it/diario/ciao');
+assert.equal(blogRoute('blog.show', [post, { _query: { page: 2 } }], false, blog), '/it/diario/ciao?page=2');
+assert.equal(blogRoute('blog.show', post, false, blog), '/it/diario/ciao');
+assert.equal(blogRoute('blog.show', { post: { slug: 'ready' } }, false, blog), '/it/diario/ready');
+assert.equal(blogRoute('blog.show', { post, lang: 'en' }, false, blog), '/blog/hello');
+assert.equal(blogRoute('blog.show', { post: untranslated }, false, blog), '/blog/hello');
+assert.equal(blogRoute('blog.show', { post, lang: 'it_CH' }, false, blog), '/blog/hello');
+assert.equal(route('blog.show', { post }, false, blog), '/blog/hello');
+assert.throws(
+    () => blogRoute('blog.show', { post: untranslated, lang: 'it' }, false, blog),
+    /Missing localized route key for "post".*blog.show.*\(it\)/,
+);
+assert.throws(
+    () => blogRoute('blog.show', { post: { slug: [] } }, false, blog),
+    /Missing localized route key for "post".*blog.show.*\(en\)/,
+);
+assert.equal(useRoute({ getLocale: () => 'en_US' })('blog.show', { post }, false, blog), '/blog/hello');
+assert.deepEqual(post, { slug: { en: 'hello', it: 'ciao' } });
+
+const withDefaults = {
+    ...blog,
+    defaults: { tenant: 'news' },
+    routes: {
+        ...blog.routes,
+        'blog.show.it': {
+            ...blogDefinition('{tenant}/it/diario/{post}'),
+            parameters: ['tenant', 'post'],
+        },
+    },
+};
+assert.equal(blogRoute('blog.show', [post], false, withDefaults), '/news/it/diario/ciao');
+
+const customKeyRoute = useRoute({
+    getLocale: () => 'it_CH',
+    keyResolver: (value, { field, locale, parameter, route }) => {
+        assert.deepEqual({ field, locale, parameter, route }, { field: 'slug', locale: 'it', parameter: 'post', route: 'blog.show' });
+        return value.translations[locale]?.[field] ?? null;
+    },
+});
+assert.equal(customKeyRoute('blog.show', { post: { translations: { it: { slug: 'salve' } } } }, false, blog), '/it/diario/salve');
+
+globalThis.document = { getElementById: () => ({ textContent: JSON.stringify(blog) }) };
+assert.equal(blogRoute('blog.show', { post }, false), '/it/diario/ciao');
+delete globalThis.Ziggy;
+delete globalThis.document;

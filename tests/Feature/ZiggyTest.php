@@ -1,9 +1,12 @@
 <?php
 
 use Goodcat\L10n\L10n;
+use Goodcat\L10n\Tests\Support\Post;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Tighten\Ziggy\BladeRouteGenerator;
+use Tighten\Ziggy\Output\Json as ZiggyJson;
 use Tighten\Ziggy\Ziggy;
 
 beforeEach(fn () => Ziggy::clearRoutes());
@@ -51,8 +54,12 @@ it('generates localized routes with Ziggy', function (
             ->toBeFalse()
             ->and($config['routes']['example']['uri'])
             ->toBe($canonicalUri)
+            ->and($config['routes']['example']['__l10n'])
+            ->toBe(['canonicalLocale' => 'en'])
             ->and($config['routes']['example.es']['uri'])
-            ->toBe($localizedUri);
+            ->toBe($localizedUri)
+            ->and($config['routes']['example.es'])
+            ->not->toHaveKey('__l10n');
     } finally {
         File::delete(base_path($path));
     }
@@ -61,3 +68,37 @@ it('generates localized routes with Ziggy', function (
     'prefix' => ['prefix', 'en/example', 'es/ejemplo'],
     'prefix except default' => ['prefix_except_default', 'example', 'es/ejemplo'],
 ]);
+
+it('preserves Ziggy bindings and group filters in Blade outputs', function () {
+    config([
+        'app.fallback_locale' => 'fr',
+        'ziggy.groups.blog' => ['blog.*'],
+        'ziggy.skip-route-function' => true,
+    ]);
+
+    Route::get('/blog/{post:slug}', fn (Post $post) => $post)->name('blog.show')->lang(['it']);
+    Route::get('/account', fn () => 'Account')->name('account');
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    $generator = new BladeRouteGenerator;
+    BladeRouteGenerator::$generated = false;
+
+    try {
+        $script = $generator->generate('blog', 'nonce');
+        $merge = $generator->generate('blog');
+
+        expect($script)->toContain('nonce="nonce"', '"bindings":{"post":"slug"}', '"__l10n":{"canonicalLocale":"fr"}');
+        expect($merge)->toContain('Object.assign(Ziggy.routes,', '"__l10n":{"canonicalLocale":"fr"}');
+        expect(str_contains($script.$merge, '"account"'))->toBeFalse();
+
+        if (class_exists(ZiggyJson::class)) {
+            $json = $generator->generate('blog', json: true);
+
+            expect($json)->toContain('id="ziggy-routes-json"', '"bindings":{"post":"slug"}', '"__l10n":{"canonicalLocale":"fr"}');
+            expect(str_contains($json, '"account"'))->toBeFalse();
+        }
+    } finally {
+        BladeRouteGenerator::$generated = false;
+    }
+});
