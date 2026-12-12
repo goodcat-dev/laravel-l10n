@@ -428,18 +428,18 @@ Pass all available translations in the model's binding field, as in the `post.sl
 
 ### Custom locale sources and matching
 
-Both helpers export `useRoute()`. To read the locale from your app, including during server-side rendering:
+Both helpers export `routeFactory()`. To read the locale from your app, including during server-side rendering:
 
 ```js
-import { useRoute } from '@/l10n';
+import { routeFactory } from '@/l10n';
 
-const route = useRoute({ getLocale: () => page.props.locale });
+const route = routeFactory({ getLocale: () => page.props.locale });
 ```
 
 Use `matchLocale` to choose a language when the page locale has no exact match. Return an available locale, or `null` or `undefined` for the canonical URL. An explicit `lang` bypasses this option.
 
 ```js
-const route = useRoute({
+const route = routeFactory({
     matchLocale: (locale, available) => available.find(lang => lang === locale.split(/[-_]/)[0]),
 });
 ```
@@ -447,7 +447,7 @@ const route = useRoute({
 For a model shaped like `{ translations: { it: { slug: 'ciao' } } }`, provide a `keyResolver`:
 
 ```js
-const route = useRoute({
+const route = routeFactory({
     keyResolver: (value, { field, locale }) => {
         if (!value.translations) return undefined;
 

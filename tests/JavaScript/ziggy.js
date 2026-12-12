@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { route, useRoute } from '../../resources/js/ziggy.js';
+import { route, routeFactory } from '../../resources/js/ziggy.js';
 
 const definition = (uri) => ({
     uri,
@@ -121,7 +121,7 @@ assert.equal(
 
 let currentLocale = 'es-MX';
 const matchedCalls = [];
-const localizedRoute = useRoute({
+const localizedRoute = routeFactory({
     getLocale: () => currentLocale,
     matchLocale: (locale, availableLocales) => {
         matchedCalls.push([locale, availableLocales]);
@@ -137,9 +137,9 @@ currentLocale = 'es';
 assert.equal(localizedRoute('example', 10, false, explicit), '/es/ejemplo/10');
 assert.deepEqual(matchedCalls, [['es-MX', ['es']]]);
 
-const unavailable = useRoute({ getLocale: () => 'fr', matchLocale: () => 'it' });
+const unavailable = routeFactory({ getLocale: () => 'fr', matchLocale: () => 'it' });
 assert.equal(unavailable('example', 11, false, explicit), '/example/11');
-const withoutFallback = useRoute({ getLocale: () => 'es_MX', matchLocale: () => undefined });
+const withoutFallback = routeFactory({ getLocale: () => 'es_MX', matchLocale: () => undefined });
 assert.equal(withoutFallback('example', 16, false, explicit), '/example/16');
 
 globalThis.Ziggy = explicit;
@@ -162,7 +162,7 @@ const blog = {
 };
 const post = { slug: { en: 'hello', it: 'ciao' } };
 const untranslated = { slug: { en: 'hello' } };
-const blogRoute = useRoute({ getLocale: () => 'it_CH' });
+const blogRoute = routeFactory({ getLocale: () => 'it_CH' });
 
 const italianOnly = { ...blog, routes: { 'blog.show.it': blog.routes['blog.show.it'] } };
 assert.equal(route('blog.show.it', { post }, false, italianOnly), '/it/diario/ciao');
@@ -184,7 +184,7 @@ assert.throws(
     () => blogRoute('blog.show', { post: { slug: [] } }, false, blog),
     /Missing localized route key for "post".*blog.show.*\(en\)/,
 );
-assert.equal(useRoute({ getLocale: () => 'en_US' })('blog.show', { post }, false, blog), '/blog/hello');
+assert.equal(routeFactory({ getLocale: () => 'en_US' })('blog.show', { post }, false, blog), '/blog/hello');
 assert.deepEqual(post, { slug: { en: 'hello', it: 'ciao' } });
 
 const withDefaults = {
@@ -200,7 +200,7 @@ const withDefaults = {
 };
 assert.equal(blogRoute('blog.show', [post], false, withDefaults), '/news/it/diario/ciao');
 
-const customKeyRoute = useRoute({
+const customKeyRoute = routeFactory({
     getLocale: () => 'it_CH',
     keyResolver: (value, { field, locale, parameter, route }) => {
         assert.deepEqual({ field, locale, parameter, route }, { field: 'slug', locale: 'it', parameter: 'post', route: 'blog.show' });

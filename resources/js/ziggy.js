@@ -1,6 +1,6 @@
 import { route as ziggy } from '../../vendor/tightenco/ziggy';
 
-function defaultMatchLocale(locale, availableLocales) {
+function matchLocale(locale, availableLocales) {
     const normalizedLocale = locale.replaceAll('-', '_');
     const [language] = normalizedLocale.split('_', 1);
     let fallback;
@@ -22,7 +22,7 @@ function defaultMatchLocale(locale, availableLocales) {
     return fallback;
 }
 
-function defaultKeyResolver(value, { field, locale }) {
+function keyResolver(value, { field, locale }) {
     const translations = value[field];
 
     if (translations === null || (Array.isArray(translations) && translations.length === 0)) {
@@ -98,10 +98,10 @@ function resolveRouteParams(params, definition, defaults, locale, route, keyReso
     return { params: replaced ? resolved : params };
 }
 
-export function useRoute({
+export function routeFactory({
     getLocale = () => globalThis.document?.documentElement.lang,
-    matchLocale = defaultMatchLocale,
-    keyResolver = defaultKeyResolver,
+    matchLocale: localeMatcher = matchLocale,
+    keyResolver: resolveKey = keyResolver,
 } = {}) {
     return function (name, params, absolute = true, config) {
         if (name === undefined) {
@@ -136,7 +136,7 @@ export function useRoute({
                     availableLocales.unshift(canonicalLocale);
                 }
 
-                const fallback = matchLocale(locale, availableLocales);
+                const fallback = localeMatcher(locale, availableLocales);
                 match = availableLocales.includes(fallback) ? fallback : undefined;
             }
 
@@ -146,12 +146,12 @@ export function useRoute({
             }
         }
 
-        let resolved = resolveRouteParams(params, routes[selected], manifest?.defaults, selectedLocale, name, keyResolver);
+        let resolved = resolveRouteParams(params, routes[selected], manifest?.defaults, selectedLocale, name, resolveKey);
 
         if (resolved.missing && selected !== name && canonicalLocale && lang == null) {
             selected = name;
             selectedLocale = canonicalLocale;
-            resolved = resolveRouteParams(params, routes[selected], manifest?.defaults, selectedLocale, name, keyResolver);
+            resolved = resolveRouteParams(params, routes[selected], manifest?.defaults, selectedLocale, name, resolveKey);
         }
 
         if (resolved.missing) {
@@ -162,4 +162,4 @@ export function useRoute({
     };
 }
 
-export const route = useRoute();
+export const route = routeFactory();

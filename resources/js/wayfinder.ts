@@ -42,7 +42,7 @@ type LocalizedRoute = {
     ): ReturnType<T>;
 };
 
-const defaultMatchLocale: MatchLocale = (locale, availableLocales) => {
+const matchLocale: MatchLocale = (locale, availableLocales) => {
     const normalizedLocale = locale.replaceAll('-', '_');
     const [language] = normalizedLocale.split('_', 1);
     let fallback;
@@ -64,7 +64,7 @@ const defaultMatchLocale: MatchLocale = (locale, availableLocales) => {
     return fallback;
 };
 
-const defaultKeyResolver: KeyResolver = (value, { field, locale }) => {
+const keyResolver: KeyResolver = (value, { field, locale }) => {
     const translations = (value as Record<string, unknown>)[field];
 
     if (translations === null || (Array.isArray(translations) && translations.length === 0)) {
@@ -122,10 +122,10 @@ function resolveRouteParams(params: unknown, metadata: WayfinderRouteMetadata, l
     return { params: replaced ? resolved : params };
 }
 
-export function useRoute({
+export function routeFactory({
     getLocale = () => globalThis.document?.documentElement.lang,
-    matchLocale = defaultMatchLocale,
-    keyResolver = defaultKeyResolver,
+    matchLocale: localeMatcher = matchLocale,
+    keyResolver: resolveKey = keyResolver,
 }: RouteOptions = {}): LocalizedRoute {
     return function (
         routes: LocalizedRoutes<(...args: any[]) => any>,
@@ -149,17 +149,17 @@ export function useRoute({
             const normalized = locale.replaceAll('-', '_');
             const exact = available.find(([, candidate]) => candidate === locale)
                 ?? available.find(([, candidate]) => candidate.replaceAll('-', '_') === normalized);
-            const match = exact?.[1] ?? (lang == null ? matchLocale(locale, available.map(([, candidate]) => candidate)) : undefined);
+            const match = exact?.[1] ?? (lang == null ? localeMatcher(locale, available.map(([, candidate]) => candidate)) : undefined);
 
             selected = available.find(([, candidate]) => candidate === match)?.[0] ?? selected;
         }
 
         if (metadata) {
-            let resolved = resolveRouteParams(params, metadata, metadata.locales[selected], keyResolver);
+            let resolved = resolveRouteParams(params, metadata, metadata.locales[selected], resolveKey);
 
             if (resolved.missing && selected !== '__canonical' && lang == null) {
                 selected = '__canonical';
-                resolved = resolveRouteParams(params, metadata, metadata.locales.__canonical, keyResolver);
+                resolved = resolveRouteParams(params, metadata, metadata.locales.__canonical, resolveKey);
             }
 
             if (resolved.missing) {
@@ -177,4 +177,4 @@ export function useRoute({
     };
 }
 
-export const route = useRoute();
+export const route = routeFactory();

@@ -1,4 +1,4 @@
-import { route, useRoute, type WayfinderRouteMetadata } from '../../resources/js/wayfinder.ts';
+import { route, routeFactory, type WayfinderRouteMetadata } from '../../resources/js/wayfinder.ts';
 
 type Arguments = {
     id?: number;
@@ -51,8 +51,8 @@ Object.defineProperty(globalThis, 'document', {
 
 document.documentElement.lang = 'es';
 
-expectUrl(useRoute({ getLocale: () => 'en' })(help), '/help');
-expectUrl(useRoute({ getLocale: () => 'en-US' })(help, {}), '/help');
+expectUrl(routeFactory({ getLocale: () => 'en' })(help), '/help');
+expectUrl(routeFactory({ getLocale: () => 'en-US' })(help, {}), '/help');
 expectUrl(route(help, { lang: 'en-GB' }), '/en_GB/help');
 
 expectUrl(route(routes), '/es/ejemplo/');
@@ -142,7 +142,7 @@ expectUrl(route(posts, [7]), '/posts/7');
 
 let currentLocale = 'es-MX';
 const matchedCalls: [string, readonly string[]][] = [];
-const localizedRoute = useRoute({
+const localizedRoute = routeFactory({
     getLocale: () => currentLocale,
     matchLocale: (locale, availableLocales) => {
         matchedCalls.push([locale, availableLocales]);
@@ -161,8 +161,8 @@ if (JSON.stringify(matchedCalls) !== JSON.stringify([['es-MX', ['es']]])) {
     throw new Error('Expected the hook only for an implicit locale without an exact route.');
 }
 
-expectUrl(useRoute({ getLocale: () => 'fr', matchLocale: () => 'it' })(posts, 11), '/posts/11');
-expectUrl(useRoute({ getLocale: () => 'es_MX', matchLocale: () => undefined })(posts, 12), '/posts/12');
+expectUrl(routeFactory({ getLocale: () => 'fr', matchLocale: () => 'it' })(posts, 11), '/posts/11');
+expectUrl(routeFactory({ getLocale: () => 'es_MX', matchLocale: () => undefined })(posts, 12), '/posts/12');
 
 type ArticleArgs = { post: string | { slug: string } };
 const articles = {
@@ -176,7 +176,7 @@ Object.defineProperty(articles, '__l10n', {
         bindings: { post: 'slug' },
     } satisfies WayfinderRouteMetadata,
 });
-const articleRoute = useRoute({ getLocale: () => 'it_CH' });
+const articleRoute = routeFactory({ getLocale: () => 'it_CH' });
 const post = { slug: { en: 'hello', it: 'ciao' } };
 const untranslatedPost = { slug: { en: 'hello' } };
 
@@ -194,7 +194,7 @@ try {
     }
 }
 
-const customKeyRoute = useRoute({
+const customKeyRoute = routeFactory({
     keyResolver: (value, { field, locale }) => {
         const keys = value as { translations: Record<string, Record<string, string>> };
 
