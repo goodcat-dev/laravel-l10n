@@ -3,142 +3,161 @@
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/goodcat/laravel-l10n.svg?style=flat-square)](https://packagist.org/packages/goodcat/laravel-l10n)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/goodcat-dev/laravel-l10n/test.yml?branch=main&label=test&style=flat-square)](https://github.com/goodcat-dev/laravel-l10n/actions?query=workflow%3Atest+branch%3Amain)
 
-An opinionated Laravel package for app localization.
-
-## Table of Contents
+Define a Laravel route once and generate URLs in multiple languages, including translated paths, domains, and model slugs.
 
 - [Quickstart](#quickstart)
-- [Localized Routes](#localized-routes)
-- [URL Generation](#url-generation)
-- [Locale Preference](#locale-preference)
+- [Localized routes](#localized-routes)
+- [URL generation](#url-generation)
+- [Translated route keys](#translated-route-keys)
+- [Locale preference](#locale-preference)
 - [Helpers](#helpers)
 - [Components](#components)
-- [Localized Views](#localized-views)
-- [JavaScript URL Generation](#javascript-url-generation)
+- [Localized views](#localized-views)
+- [JavaScript URL generation](#javascript-url-generation) ([Wayfinder](#wayfinder) · [Ziggy](#ziggy))
 
 ## Quickstart
 
-Get started with `laravel-l10n` in two steps.
+Install the package:
 
-1. Download the package via Composer.
-   ```sh
-   composer require goodcat/laravel-l10n
-   ```
-2. Define localized routes using the `lang()` method.
-   ```php
-   Route::get('/example', Controller::class)
-       ->lang(['fr', 'de', 'it', 'es']);
-   ```
-
-That's it. You're all set to start using `laravel-l10n`.
-
-## Localized Routes
-
-### Defining Localized Routes
-
-Use the `lang()` method to define which locales a route should support:
-
-```php
-Route::get('/example', Controller::class)
-    ->lang(['es', 'fr', 'it']);
+```sh
+composer require goodcat/laravel-l10n
 ```
 
-This will generate:
-- `/example` (Canonical, fallback locale)
-- `/es/ejemplo` (Spanish, translated via language file)
-- `/fr/example` (French, no translation defined)
-- `/it/example` (Italian, no translation defined)
+Set `APP_FALLBACK_LOCALE` in `.env` to the language of your original routes. The examples use `en`.
 
-The canonical route serves Laravel's fallback locale (`APP_FALLBACK_LOCALE` in `.env`). It must match the language your routes and content are written in. Listing it in `lang()` is harmless: no extra route is registered.
-
-Each localized route sets the application's locale to its language. Routes without `lang()` leave it unchanged (`APP_LOCALE` by default).
-
-#### Route groups
-
-To avoid repetitive language definitions on every single route, you can use `Route::lang()->group()`:
+Add a named route in `routes/web.php`:
 
 ```php
-Route::lang(['es', 'it'])->group(function () {
-    Route::get('/example', fn () => 'Hello, World!');
-    Route::get('/another', fn () => 'Another route');
-});
+use Illuminate\Support\Facades\Route;
+
+Route::get('/products', fn () => app()->getLocale())
+    ->name('products.catalog')
+    ->lang(['es', 'it']);
 ```
 
-All routes inside the group inherit its locales. Use `lang()` on an individual route to add more languages:
+Translate the path in `lang/es/routes.php`:
 
 ```php
-Route::lang(['es', 'it'])->group(function () {
-    Route::get('/example', fn () => 'Hello, World!'); // es, it
-    Route::get('/another', fn () => 'Another route')
-        ->lang(['fr']); // es, it, fr
-});
-```
+<?php
 
-### Route Strategy
-
-The `route_strategy` option in `config/l10n.php` controls how locale prefixes are applied:
-
-- `prefix_except_default` (default) keeps the fallback locale unprefixed (e.g. `/example`, `/es/ejemplo`).
-- `prefix` prefixes every locale and does not register an unprefixed route (e.g. `/en/example`, `/es/ejemplo`).
-- `no_prefix` uses translated URIs without locale prefixes (e.g. `/example`, `/ejemplo`).
-
-> [!WARNING]
-> With the `no_prefix` strategy, a translation that shares its domain and URI with the canonical route or an earlier translation is skipped and falls back to the canonical route.
-
-> [!NOTE]
-> `config/l10n.php` is created by publishing the package config: `php artisan vendor:publish --tag=l10n-config`.
-
-### Translating Route URIs
-
-Manage route translations in dedicated language files. The expected file structure is as follows:
-
-```txt
-/lang
-├── /es
-│   └── routes.php
-├── /fr
-│   └── routes.php
-└── /it
-    └── routes.php
-```
-
-Inside your `routes.php` file, map the original route URI to a translated slug:
-
-```php
-// lang/es/routes.php
 return [
-    'example' => 'ejemplo',
+    'products' => 'productos',
 ];
 ```
 
-If no translation is provided for a given locale, the original URI is used as-is.
+Visit each URL to see the active locale:
 
-> [!NOTE]
-> The key should be the route URI **without** the leading slash. For example, for `Route::get('/example')`, the key should be `example`.
+| URL | Response |
+| --- | --- |
+| `/products` | `en` |
+| `/es/productos` | `es` |
+| `/it/products` | `it` |
 
-For routes with a custom binding key, omit `:slug` from the translation key:
+Use the same route name to link to another language:
+
+```blade
+<a href="{{ route('products.catalog', ['lang' => 'es']) }}">Español</a>
+```
+
+## Localized routes
+
+The original (canonical) route serves the fallback locale. List additional locales in `lang()`. Routes without `lang()` leave the application locale unchanged.
+
+### Route groups
+
+Use `Route::lang()` to set locales for a group. Add more locales on individual routes:
+
+```php
+Route::lang(['es', 'it'])->group(function () {
+    Route::view('/about', 'about');
+    Route::view('/contact', 'contact')->lang(['fr']);
+});
+```
+
+### Translating route URIs
+
+In `lang/{locale}/routes.php`, use the full original path without its leading slash. Keep the parameter names and omit binding fields such as `:slug`. Paths without a translation keep their original wording.
 
 ```php
 // routes/web.php
-Route::get('/article/{post:slug}', [PostController::class, 'show'])
+use App\Http\Controllers\PostController;
+
+Route::get('/articles/{post:slug}', [PostController::class, 'show'])
+    ->name('posts.show')
     ->lang(['it']);
 ```
 
 ```php
 // lang/it/routes.php
 return [
-    'article/{post}' => 'articolo/{post}',
+    'articles/{post}' => 'articoli/{post}',
 ];
 ```
 
-The localized route still binds `post` by its slug.
+Both `/articles/hello` and `/it/articoli/hello` bind `post` by `slug`. To translate `hello` too, see [Translated route keys](#translated-route-keys).
 
-### Translated Route Keys
+### Route strategy
 
-If the route key itself is translated (for example a slug stored per locale), implement `HasLocalizedRouteKey` on the model. The package calls it when generating a URL for a localized route, passing the route locale and the binding field. This example uses [spatie/laravel-translatable](https://github.com/spatie/laravel-translatable):
+Publish the configuration:
+
+```sh
+php artisan vendor:publish --tag=l10n-config
+```
+
+Set `route_strategy` in `config/l10n.php`:
+
+| Value | English | Spanish |
+| --- | --- | --- |
+| `prefix_except_default` (default) | `/products` | `/es/productos` |
+| `prefix` | `/en/products` | `/es/productos` |
+| `no_prefix` | `/products` | `/productos` |
+
+With `no_prefix`, give each language a distinct path or domain. If two versions share both, only the first is available.
+
+### Domain translations
+
+For a route on `Route::domain('example.com')`, add the domain to the same translation file:
 
 ```php
+// lang/es/routes.php
+return [
+    'example.com' => 'es.example.com',
+    'products' => 'productos',
+];
+```
+
+The Spanish URL is `https://es.example.com/productos`. A translated domain takes the place of the locale prefix.
+
+## URL generation
+
+Use `route()` or `action()` for the current locale. Pass `lang` to select another locale. The examples show only the path of each URL.
+
+```php
+app()->setLocale('it');
+
+route('products.catalog'); // /it/products
+route('products.catalog', ['lang' => 'en']); // /products
+route('products.catalog', ['lang' => 'es']); // /es/productos
+route('products.catalog.es'); // /es/productos
+
+action([PostController::class, 'show'], ['post' => 'ciao', 'lang' => 'it']);
+// /it/articoli/ciao
+```
+
+For the current locale, the best match is the exact locale, then the base language, then the first available variant of that language. For example, `es-MX` can use `es` or, if `es` is unavailable, `es_AR`. With no match, you get the canonical URL.
+
+An explicit `lang` selects the exact locale. If it is unavailable on the named canonical route, you get the canonical URL. Reserve `lang` for this option on localized routes; use another name for path parameters.
+
+## Translated route keys
+
+For the `posts.show` route above, implement `HasLocalizedRouteKey` on `Post`. Return the slug for the requested locale, or `null` if it is missing. This example uses [spatie/laravel-translatable](https://github.com/spatie/laravel-translatable) with a JSON `slug` column:
+
+```php
+namespace App\Models;
+
 use Goodcat\L10n\Contracts\HasLocalizedRouteKey;
+use Illuminate\Database\Eloquent\Model;
+use Spatie\Translatable\HasTranslations;
 
 class Post extends Model implements HasLocalizedRouteKey
 {
@@ -148,119 +167,56 @@ class Post extends Model implements HasLocalizedRouteKey
 
     public function getLocalizedRouteKey(string $locale, ?string $field = null): ?string
     {
-        return $this->getTranslation($field ?? $this->getRouteKeyName(), $locale, false) ?: null;
+        return $this->getTranslations($field ?? 'slug')[$locale] ?? null;
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        $field ??= $this->getRouteKeyName();
+
+        if ($field !== 'slug') {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        return $this->where('slug->'.app()->getLocale(), $value)->first();
     }
 }
 ```
 
-```php
-route('posts.show', ['post' => $post, 'lang' => 'it']); // Returns "/it/articolo/ciao-mondo"
-```
-
-Return `null` when the model has no translation for a locale. The locale switcher, the hreflang links and the `RedirectToPreferredLocale` middleware skip that locale. See [Missing Localized Route Keys](#missing-localized-route-keys) for `route()` and `action()`.
-
-Incoming requests are resolved by the model's own binding. Look up the slug in the route locale to answer with a 404 when the post has no translation, or its slug belongs to another locale:
+Use `show(Post $post)` in `PostController`. With this binding, a slug from another language returns a 404.
 
 ```php
-public function resolveRouteBinding($value, $field = null): ?self
-{
-    $field ??= $this->getRouteKeyName();
+$post->setTranslations('slug', ['en' => 'hello-world', 'it' => 'ciao-mondo']);
 
-    return $this->where("$field->".app()->getLocale(), $value)->first();
-}
+route('posts.show', ['post' => $post, 'lang' => 'en']); // /articles/hello-world
+route('posts.show', ['post' => $post, 'lang' => 'it']); // /it/articoli/ciao-mondo
 ```
 
-To redirect instead, let the binding match the slug of any locale and send the visitor to the right URL:
+### Missing localized route keys
 
-```php
-public function show(Request $request, Post $post)
-{
-    if ($request->route()->originalParameter('post') !== $post->getLocalizedRouteKey(app()->getLocale())) {
-        return redirect()->route('posts.show', $post, 301);
-    }
+If the Italian slug is missing and the current locale is `it`, `route('posts.show', $post)` uses the English URL. An explicit request for Italian (`lang` or `posts.show.it`) throws `MissingLocalizedRouteKeyException`. The same rules apply to `action()`.
 
-    // ...
-}
-```
-
-### Domain Translations
-
-If your application uses domain-based routing, you can translate domains in the same `routes.php` language files. The key is the original domain string:
-
-```php
-// lang/es/routes.php
-return [
-    'example' => 'ejemplo',
-    'example.com' => 'es.example.com',
-];
-```
-
-> [!NOTE]
-> Localized routes support Laravel's route caching (`php artisan route:cache`).
-
-## URL Generation
-
-### Using the `route()` and `action()` Helpers
-
-Use Laravel's `route()` helper as usual to generate URLs in the current language. Pass `lang` to link to another language:
-
-```php
-// Assuming the current locale is 'fr'
-route('example'); // Returns "/fr/example"
-
-// To generate a URL for a different locale
-route('example', ['lang' => 'en']); // Returns "/example"
-
-// If a translation exists for 'es' in lang/es/routes.php, the translated slug is used
-route('example', ['lang' => 'es']); // Returns "/es/ejemplo"
-```
-
-Translations of a named route are named with a locale suffix:
-
-```php
-route('example.es'); // Returns "/es/ejemplo"
-```
-
-The `action()` helper works the same way:
-
-```php
-action(Controller::class, ['lang' => 'es']); // Returns "/es/ejemplo"
-```
-
-When `route()` or `action()` selects a translation from the application locale, it tries an exact match, then the base language, then the first registered locale of the same language. For example, `es_MX` (or `es-MX`) can use `es` instead of the canonical route. This matching does not apply to an explicit `lang` parameter or to `getTranslation()`.
-
-> [!WARNING]
-> `lang` is reserved for selecting the URL's language. Use a different name for route parameters: URLs containing `{lang}` cannot be generated with `route()` or `action()`.
-
-### Missing Localized Route Keys
-
-When a model has no [localized route key](#translated-route-keys) for a locale, `route()` and `action()` fall back to the canonical route, unless the locale is requested explicitly:
-
-```php
-// The post has no Italian slug and the application locale is "it"
-route('posts.show', $post); // Returns "/article/hello-world"
-
-route('posts.show', ['post' => $post, 'lang' => 'it']); // Throws MissingLocalizedRouteKeyException
-route('posts.show.it', $post); // Throws MissingLocalizedRouteKeyException
-```
-
-`MissingLocalizedRouteKeyException` extends `UrlGenerationException`. Catch it to skip the locale, for example in a sitemap:
+When building a sitemap, skip unavailable URLs:
 
 ```php
 use Goodcat\L10n\Routing\Exceptions\MissingLocalizedRouteKeyException;
 
-try {
-    $url = route('posts.show', ['post' => $post, 'lang' => 'it']);
-} catch (MissingLocalizedRouteKeyException) {
-    // The post has no Italian slug
+$urls = [];
+
+foreach (['en', 'it'] as $locale) {
+    try {
+        $urls[$locale] = route('posts.show', ['post' => $post, 'lang' => $locale]);
+    } catch (MissingLocalizedRouteKeyException) {
+        continue;
+    }
 }
 ```
 
-The canonical route key is always required: without it, a `MissingLocalizedRouteKeyException` is thrown.
+Always provide a canonical slug. Generating the canonical URL without one throws the same exception.
 
-## Locale Preference
+## Locale preference
 
-To detect the user's preferred language, add `SetPreferredLocale` to your existing `bootstrap/app.php` configuration:
+Add `SetPreferredLocale` to the `web` group in `bootstrap/app.php` to read the visitor's preference without changing the active locale:
 
 ```php
 ->withMiddleware(function (Middleware $middleware): void {
@@ -270,17 +226,24 @@ To detect the user's preferred language, add `SetPreferredLocale` to your existi
 })
 ```
 
-This optional middleware resolves a preference without changing the active locale.
+The first available preference wins:
 
-By default, the package checks the following sources in order:
+1. The session's `locale` value (`SessionLocale`, deprecated).
+2. The authenticated user's `preferredLocale()` if the user implements `Illuminate\Contracts\Translation\HasLocalePreference`.
+3. The browser's `Accept-Language` list, in preference order.
 
-1. ~~**SessionLocale**: Checks if a locale was set in the session~~.  (deprecated)
-2. **UserLocale**: Checks if the authenticated user has a preferred locale (the user model must implement Laravel's `Illuminate\Contracts\Translation\HasLocalePreference` interface).
-3. **BrowserLocale**: Falls back to the browser's `Accept-Language` header, keeping all its languages in order of preference.
+```php
+app()->getPreferredLocales(); // ['es_ES', 'es', 'en']
+app()->getPreferredLocale(); // 'es_ES'
+app()->getPreferredLocale(['en', 'es']); // 'es'
+app()->getPreferredLocale(['fr', 'it']) ?? 'fr'; // 'fr'
+```
 
-### Redirecting to the Preferred Locale
+Pass a list of supported locales to get the best match for the visitor's first matching preference, or `null` if none match.
 
-Optionally add `RedirectToPreferredLocale` after `SetPreferredLocale` in the web middleware group:
+### Redirecting to the preferred locale
+
+Add `RedirectToPreferredLocale` after `SetPreferredLocale`:
 
 ```php
 $middleware->web(append: [
@@ -289,29 +252,11 @@ $middleware->web(append: [
 ]);
 ```
 
-On the first GET request to a route with translations, the user is redirected to their preferred language if it is available and differs from the current one (HTTP 302). The check runs once per session, even when no redirect is needed, so the user can switch languages freely afterward.
+On the first GET request with at least two available language URLs, the visitor receives a 302 redirect if a different locale matches their preference. The check runs once per session, even if they stay on the same page. For translated domains, share the session across domains.
 
-This feature requires a session, which Laravel's `web` group provides. When using translated domains, configure a shared session across those domains.
+### Customizing resolvers
 
-### Customizing Resolvers
-
-To choose which sources to check and in what order, set the resolvers in the `boot()` method of your `AppServiceProvider`:
-
-```php
-use Goodcat\L10n\L10n;
-use Goodcat\L10n\Resolvers\BrowserLocale;
-
-public function boot(): void
-{
-    L10n::$preferredLocaleResolvers = [
-        new BrowserLocale,
-    ];
-}
-```
-
-### Creating a Custom Resolver
-
-Implement the `LocaleResolver` interface to create your own resolver:
+To read a preference from a cookie set by your application, implement `LocaleResolver`:
 
 ```php
 namespace App\Resolvers;
@@ -328,7 +273,7 @@ class CookieLocale implements LocaleResolver
 }
 ```
 
-Then add it to the resolvers in your `AppServiceProvider::boot()` method. Your application is responsible for setting the cookie:
+List the resolvers in your preferred order in `AppServiceProvider`:
 
 ```php
 use App\Resolvers\CookieLocale;
@@ -348,224 +293,141 @@ public function boot(): void
 
 ## Helpers
 
-This package adds several helper methods to your Laravel application.
-
-### Application Helpers
+Set one or more preferences for the current request. `setPreferredLocale()` dispatches `PreferredLocaleUpdated`.
 
 ```php
-// Get the user's preferred locales, in order of preference
-app()->getPreferredLocales(); // Returns ?array, e.g. ['es_ES', 'es', 'en']
-
-// Get the user's first preferred locale
-app()->getPreferredLocale(); // Returns ?string, e.g. 'es_ES'
-
-// Get the best match among the given locales, or null
-app()->getPreferredLocale(['en', 'es']); // Returns ?string, e.g. 'es'
-
-// Set the user's preferred locales (dispatches PreferredLocaleUpdated event)
 app()->setPreferredLocale('es');
 app()->setPreferredLocale(['es_ES', 'es', 'en']);
-
-// Check if a locale is the fallback locale
-app()->isFallbackLocale('en'); // Returns bool
+app()->isFallbackLocale('en'); // true
 ```
 
-When given a list of locales, `getPreferredLocale()` follows the preferences in order and, for each one, looks for an exact match, then its language (`es_ES` matches `es`), then the first variant of the same language in the given list (`es_ES` matches `es_MX`). It returns `null` when nothing matches, so you can provide a default explicitly:
+Use the original route name to match any language. On `/es/productos`:
 
 ```php
-app()->getPreferredLocale(['en', 'es']) ?? 'en';
+use Goodcat\L10n\Facades\L10n;
+
+L10n::is('products.catalog'); // true
+L10n::is('products.*'); // true
+
+$route = $request->route();
+$route->locale(); // 'es'
+$route->isTranslation(); // true
+$route->isCanonical(); // false
+$route->canonical()->getName(); // 'products.catalog'
+$route->getTranslation('it')?->getName(); // 'products.catalog.it'
+array_keys($route->getTranslations()); // ['en', 'es', 'it']
 ```
 
-### Route Helpers
-
-```php
-// Get the route's language, or the fallback locale for a non-localized route
-$request->route()->locale(); // Returns string
-```
-
-### Route Matching
-
-Use `L10n::is()` to check if the current route matches a given pattern, regardless of the locale:
-
-```php
-L10n::is('dashboard');  // Matches /dashboard, /es/dashboard, /it/bacheca, etc.
-L10n::is('admin.*');    // Wildcard patterns are supported, just like Route::is()
-```
-
-Use the original route name in your patterns, without a locale suffix.
+`getTranslation()` requires an exact locale and returns `null` if unavailable. On routes without `lang()`, `locale()` returns the fallback locale.
 
 ## Components
 
-The package provides Blade components for common localization needs.
+Add alternate links to the `<head>` of your Blade layout and a language selector wherever visitors can switch languages:
 
-### Alternate Hreflang Links
-
-Add the `alternate` component to the `<head>` of your layout to generate `<link rel="alternate" hreflang="...">` tags following [Google's guidelines for localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions):
-
-```html
+```blade
 <head>
     <x-l10n::alternate />
 </head>
+<body>
+    <x-l10n::switcher id="locale" class="locale-select" />
+</body>
 ```
 
-For a route with `es` and `it` translations, this will render:
+`alternate` outputs `hreflang` links for each available language and an `x-default` link to the canonical URL. `switcher` displays a `<select>` with the current locale selected. Choosing another language opens that URL.
 
-```html
-<link rel="alternate" hreflang="en" href="https://example.com/products/42" />
-<link rel="alternate" hreflang="es" href="https://example.com/es/productos/42" />
-<link rel="alternate" hreflang="it" href="https://example.com/it/products/42" />
-<link rel="alternate" hreflang="x-default" href="https://example.com/products/42" />
-```
+Both components skip missing slugs and render nothing on routes without translations.
 
-The component includes all localized variants, the fallback locale, and an `x-default` entry pointing to the canonical route. It renders nothing for routes without translations, and skips locales without a [localized route key](#translated-route-keys).
-
-### Locale Switcher
-
-The `switcher` component renders a `<select>` element for switching between available locales. When the user selects a different locale, the page reloads to the corresponding localized URL.
-
-```html
-<x-l10n::switcher />
-```
-
-For a route with `es` and `it` translations, this will render:
-
-```html
-<select onchange="window.location = this.value">
-    <option value="https://example.com/products/42" selected>en</option>
-    <option value="https://example.com/es/productos/42">es</option>
-    <option value="https://example.com/it/products/42">it</option>
-</select>
-```
-
-The current locale is automatically selected. The component renders nothing for routes without translations, and skips locales without a [localized route key](#translated-route-keys).
-
-You can pass any HTML attribute to the component:
-
-```html
-<x-l10n::switcher class="locale-select" id="locale" />
-```
-
-### Customizing the Templates
-
-To customize the HTML output of the Blade components, publish the views:
+To customize the markup, publish the templates and edit them in `resources/views/vendor/l10n/components/`:
 
 ```sh
 php artisan vendor:publish --tag=l10n-views
 ```
 
-Edit the published templates in `resources/views/vendor/l10n/components/`. Each template lists the variables available for customization.
+## Localized views
 
-## Localized Views
+Call `view('products')` and put language-specific templates in locale directories:
 
-Organize language-specific views in folders named after their locale:
-
-```
-/resources/views
-├── example.blade.php
-├── /it
-│   └── example.blade.php
-└── /es
-    └── example.blade.php
+```text
+resources/views/
+├── products.blade.php
+└── it/
+    └── products.blade.php
 ```
 
-Call `view('example')` as usual. When the current locale is `it`, it renders `resources/views/it/example.blade.php` if available, otherwise `resources/views/example.blade.php`.
+With `it` active, Laravel renders `it/products.blade.php`. Other locales use `products.blade.php`.
 
-## JavaScript URL Generation
+## JavaScript URL generation
 
-This package provides helper functions for generating localized URLs in your JavaScript/TypeScript frontend, for [Wayfinder](https://github.com/laravel/wayfinder) or [Ziggy](https://github.com/tightenco/ziggy). Given the following route definition:
+Choose [Wayfinder](#wayfinder) or [Ziggy](#ziggy). For either helper, set the current language in your Blade layout:
 
-```php
-Route::get('/foo/{id}', Controller::class)
-    ->lang(['it', 'es'])
-    ->name('foo');
+```blade
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 ```
 
-Both helpers read the locale from the `lang` parameter if provided, or from the `lang` attribute of `<html>` otherwise. They recognize regional separators such as `pt-BR` and `pt_BR`.
-
-For an implicit locale, the helpers look for an exact match, then the base language, then the first available variant of that language. For example, `es-MX` uses `es` if available, or `es_AR` if that is the first available Spanish variant. If none matches, they use the canonical route. An explicit `lang` skips the language fallback: it uses the matching localized route or the canonical route.
+Omit `lang` to use the page language, or pass `lang` to request a specific locale. For example, a page in `es-MX` can use the `es` route, while an explicit `lang: 'es-MX'` uses the canonical URL if `es-MX` is unavailable.
 
 ### Wayfinder
 
-If you're using Wayfinder, publish the TypeScript helper:
+With [Laravel Wayfinder](https://github.com/laravel/wayfinder) installed, publish the TypeScript helper and generate the named routes:
 
 ```sh
 php artisan vendor:publish --tag=l10n-wayfinder
+php artisan wayfinder:generate
 ```
 
-This creates a `resources/js/l10n.ts` file exporting a `route(routes, params?, options?)` helper. Import it and pass Wayfinder's generated route functions:
+Import `route` from `resources/js/l10n.ts` and pass a named route, not a controller action. Regenerate the routes after changing paths, locales, or bindings.
 
 ```ts
 import { route } from '@/l10n';
-import foo from '@/routes/foo';
+import products from '@/routes/products/catalog';
+import showPost from '@/routes/posts/show';
 
-const esUrl = route(foo, { id: 1, lang: 'es' }).url;
-```
-
-> [!NOTE]
-> The `route()` helper only works with named routes, actions are not supported.
-
-The `LocalizedRoutes` type is also exported, to type your own wrappers and composables.
-
-To call the canonical route directly, use `foo.__canonical({ id: 1 })`.
-
-#### Translated Route Keys
-
-After publishing the helper, run `php artisan wayfinder:generate`. L10n attaches binding and locale metadata directly to the generated modules for localized routes with model bindings. Both `route()` and `useRoute()` read it from the route object you pass in, so you only import the routes you use. Regenerate the modules when bindings change.
-
-For `blog/{post:slug}`, pass a model serialized with all its slug translations. A visible translated `slug` on a Spatie model has this shape when passed directly as an Inertia prop:
-
-```ts
-import { route } from '@/l10n';
-import showPost from '@/routes/blog/show';
+route(products, { lang: 'es' }).url; // /es/productos
+products.__canonical().url; // /products
 
 const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
-
-route(showPost, { post, lang: 'it' }).url;
+route(showPost, { post, lang: 'it' }).url; // /it/articoli/ciao-mondo
 ```
 
-The helper looks up the key in the locale of the selected route. If an implicit selection has no translated key, it retries the canonical route with its own locale. If the selected route was requested explicitly, or the canonical key is also missing, it throws an error.
-
-To support a different data shape, pass `keyResolver(value, { field, locale, parameter, route })` to `useRoute()`. Return a string or number to replace the parameter, `undefined` to forward it unchanged, or `null` to indicate a missing key.
+For routes with path parameters, pass Wayfinder options as the third argument. For typed wrappers, import `LocalizedRoutes` from `@/l10n`.
 
 ### Ziggy
 
-If you're using Ziggy, publish the JavaScript helper:
+With [Ziggy](https://github.com/tightenco/ziggy) installed, publish the JavaScript helper:
 
 ```sh
 php artisan vendor:publish --tag=l10n-ziggy
 ```
 
-This creates a `resources/js/l10n.js` file with a `route` function.
-
-Use `route()` as a drop-in replacement for Ziggy's `route()` function:
+Include `@routes` before your scripts or regenerate your static configuration with `php artisan ziggy:generate`. Import `route` from `resources/js/l10n.js`. Use the original route name and pass the locale in `lang`:
 
 ```js
 import { route } from '@/l10n';
 
-route('foo', { id: 1, lang: 'it' });
-```
-
-All Ziggy arguments are forwarded, including an explicit configuration object as the fourth argument. Calling `route()` without a route name returns Ziggy's `Router` instance as usual.
-
-#### Translated Route Keys
-
-Ziggy's manifest already describes model bindings. L10n adds the canonical locale to the manifest produced by `@routes` and `php artisan ziggy:generate`. After updating the helper, regenerate any static manifest.
-
-For `blog/{post:slug}`, pass the canonical route name and the model's slug map, for example a Spatie model passed directly as an Inertia prop:
-
-```js
-import { route } from '@/l10n';
+route('products.catalog', { lang: 'es' }, false); // /es/productos
 
 const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
-
-route('blog.show', { post, lang: 'it' });
+route('posts.show', { post, lang: 'it' }, false); // /it/articoli/ciao-mondo
 ```
 
-The same fallback and `useRoute({ keyResolver })` rules as Wayfinder apply. For a manifest built manually in PHP, use `(new \Goodcat\L10n\Ziggy\LocalizedZiggy(new \Tighten\Ziggy\Ziggy))->toArray()`. If you provide a custom `ziggy.output` formatter, wrap the `Ziggy` instance with `LocalizedZiggy` before serializing it.
+Omit `false` for absolute URLs. Pass a Ziggy configuration as the fourth argument, or call `route()` without arguments to access Ziggy's router.
 
-### Custom Locale Sources and Matching
+To supply the configuration from PHP, including in a custom `ziggy.output` formatter, use:
 
-The published helpers also export `useRoute()`. Pass `getLocale` to read the current locale from your app, including during server-side rendering:
+```php
+use Goodcat\L10n\Ziggy\LocalizedZiggy;
+use Tighten\Ziggy\Ziggy;
+
+$config = (new LocalizedZiggy(new Ziggy))->toArray();
+```
+
+### Translated slugs in JavaScript
+
+Pass all available translations in the model's binding field, as in the `post.slug` examples above. If the page language has no slug, both helpers try the canonical URL. A missing slug for an explicitly selected route or for the canonical fallback throws an error.
+
+### Custom locale sources and matching
+
+Both helpers export `useRoute()`. To read the locale from your app, including during server-side rendering:
 
 ```js
 import { useRoute } from '@/l10n';
@@ -573,4 +435,24 @@ import { useRoute } from '@/l10n';
 const route = useRoute({ getLocale: () => page.props.locale });
 ```
 
-The built-in language fallback still applies. To replace it, pass `matchLocale(locale, availableLocales)` and return one of the available locale keys. Return `undefined` or `null` to use the canonical route. The hook runs only when the implicit locale has no exact match.
+Use `matchLocale` to choose a language when the page locale has no exact match. Return an available locale, or `null` or `undefined` for the canonical URL. An explicit `lang` bypasses this option.
+
+```js
+const route = useRoute({
+    matchLocale: (locale, available) => available.find(lang => lang === locale.split(/[-_]/)[0]),
+});
+```
+
+For a model shaped like `{ translations: { it: { slug: 'ciao' } } }`, provide a `keyResolver`:
+
+```js
+const route = useRoute({
+    keyResolver: (value, { field, locale }) => {
+        if (!value.translations) return undefined;
+
+        return value.translations[locale]?.[field] ?? null;
+    },
+});
+```
+
+The second argument also includes `parameter` and `route`. Return a string or number for the URL, `undefined` to pass the value through unchanged, or `null` for a missing key.
