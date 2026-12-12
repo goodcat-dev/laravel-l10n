@@ -65,13 +65,14 @@ class LocalizedUrlGenerator extends UrlGenerator
      * @internal
      *
      * @param  Route&LocalizedRoute  $route
-     * @param  array<int|string, mixed>  $parameters
+     * @param  array<int|string, mixed>  $query
      * @return array<string, string>
      *
      * @throws UrlGenerationException
      */
-    public function toTranslations(Route $route, array $parameters = [], bool $absolute = true): array
+    public function toTranslations(Route $route, array $query = [], bool $absolute = true): array
     {
+        $parameters = Arr::only($route->parameters(), $route->parameterNames()) + $query;
         $urls = [];
 
         foreach ($route->getTranslations() as $locale => $translation) {

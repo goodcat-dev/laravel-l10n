@@ -45,6 +45,20 @@ it('preserves the current query string without overriding route parameters', fun
     ]);
 });
 
+it('keeps internal route defaults out of switcher and alternate links', function () {
+    Route::get('/products/{product}', fn () => Blade::render('<x-l10n::switcher /><x-l10n::alternate />'))
+        ->defaults('internal', 'private')
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    get('/products/42?page=2')
+        ->assertOk()
+        ->assertSeeHtml('value="http://localhost/es/productos/42?page=2"')
+        ->assertSeeHtml('href="http://localhost/es/productos/42?page=2"')
+        ->assertDontSee('private');
+});
+
 it('ignores the lang query parameter of the current request', function () {
     Route::get('/products/{product}', fn () => Blade::render('<x-l10n::switcher />'))
         ->lang(['es', 'it'])

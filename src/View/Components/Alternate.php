@@ -30,7 +30,7 @@ class Alternate extends Component
             return;
         }
 
-        $this->alternates = $url->toTranslations($route, $route->parameters() + request()->query());
+        $this->alternates = $url->toTranslations($route, request()->query());
 
         $this->canonical = $this->alternates[$route->canonical()->locale()] ?? '';
 

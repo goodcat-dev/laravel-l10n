@@ -149,6 +149,19 @@ it('checks the preference once and allows switching afterwards', function (strin
     'preferred locale' => ['/es/example/42', false],
 ]);
 
+it('keeps view data and response headers out of preferred locale redirects', function () {
+    L10n::$preferredLocaleResolvers = [new BrowserLocale];
+
+    Route::view('/about', 'l10n::components.alternate', ['internal' => 'private'], 200, ['X-Page' => 'about'])
+        ->middleware([StartSession::class, SetPreferredLocale::class, RedirectToPreferredLocale::class])
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    withHeader('Accept-Language', 'es')->get('/about?page=2')
+        ->assertRedirect('http://localhost/es/about?page=2');
+});
+
 it('redirects to the closest translation of a regional preference', function (string $header, string $name) {
     L10n::$preferredLocaleResolvers = [new BrowserLocale];
 
