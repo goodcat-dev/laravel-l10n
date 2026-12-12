@@ -802,6 +802,85 @@ it('generates localized uri with the localized route key', function () {
         ->toBe('http://localhost/es/articulos/hola-mundo');
 });
 
+it('matches positional localized keys to their route parameters', function () {
+    Route::get('/teams/{team}/posts/{post:slug}', Controller::class)
+        ->name('teams.posts.show')
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    $post = new Post(['slug' => ['en' => 'hello', 'es' => 'hola']]);
+
+    expect(route('teams.posts.show', [5, $post, 'lang' => 'es']))
+        ->toBe('http://localhost/es/teams/5/posts/hola')
+        ->and(action(Controller::class, ['team' => 5, $post, 'lang' => 'es']))
+        ->toBe('http://localhost/es/teams/5/posts/hola');
+
+    URL::defaults(['team' => 5]);
+
+    expect(route('teams.posts.show', $post))->toBe('http://localhost/teams/5/posts/hello');
+});
+
+it('matches positional bindings when only some URL defaults are supplied', function () {
+    Route::get('/{tenant}/{team:slug}/{post:slug}', Controller::class)
+        ->name('tenant.posts.show')
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+    URL::defaults(['tenant' => 'news', 'team:slug' => 'staff']);
+
+    $team = new Post(['slug' => ['es' => 'equipo']]);
+    $post = new Post(['slug' => ['es' => 'hola']]);
+
+    expect(route('tenant.posts.show', [$team, $post, 'lang' => 'es']))
+        ->toBe('http://localhost/es/news/equipo/hola');
+});
+
+it('combines ordinary domain bindings with translated path bindings and query models', function () {
+    Route::get('/posts/{post:slug}', Controller::class)
+        ->domain('{team:code}.example.test')
+        ->name('teams.posts.show')
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    $team = new class(['id' => 5, 'code' => 'news']) extends Model
+    {
+        protected $guarded = [];
+    };
+    $post = new Post(['id' => 3, 'slug' => ['en' => 'hello', 'es' => 'hola']]);
+
+    expect(route('teams.posts.show', [$team, $post, 'related' => $post, 'lang' => 'es']))
+        ->toBe('http://news.example.test/es/articulos/hola?related=3');
+});
+
+it('reports the missing key by name when mixing named and positional bindings', function () {
+    Route::get('/teams/{team:code}/posts/{post:slug}', Controller::class)
+        ->name('teams.posts.show')
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    route('teams.posts.show', ['team' => 'news', new Post(['slug' => ['en' => 'hello']]), 'lang' => 'es']);
+})->throws(MissingLocalizedRouteKeyException::class, 'Missing parameter: post');
+
+it('uses ordinary model keys in the query without changing the route locale', function () {
+    Route::get('/posts/{post:slug}', Controller::class)
+        ->name('posts.show')
+        ->lang(['es']);
+
+    app(L10n::class)->registerLocalizedRoutes();
+    app()->setLocale('es');
+
+    $post = new Post(['slug' => ['en' => 'hello', 'es' => 'hola']]);
+    $filter = new Post(['id' => 3, 'slug' => ['en' => 'other']]);
+
+    expect(route('posts.show', [$post, 'filter' => $filter]))
+        ->toBe('http://localhost/es/articulos/hola?filter=3')
+        ->and(action(Controller::class, ['post' => $post, 'filter' => $filter, 'lang' => 'es']))
+        ->toBe('http://localhost/es/articulos/hola?filter=3');
+});
+
 it('falls back to the canonical route without the localized route key', function (string $locale) {
     Route::get('/posts/{post:slug}', fn () => 'Hello, World!')
         ->name('posts.show')

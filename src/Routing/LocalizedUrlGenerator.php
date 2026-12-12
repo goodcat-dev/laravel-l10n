@@ -2,12 +2,12 @@
 
 namespace Goodcat\L10n\Routing;
 
-use Goodcat\L10n\Contracts\HasLocalizedRouteKey;
 use Goodcat\L10n\Contracts\LocaleMatcher;
 use Goodcat\L10n\Contracts\LocalizedRoute;
 use Goodcat\L10n\Routing\Exceptions\MissingLocalizedRouteKeyException;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Routing\Route;
+use Illuminate\Routing\RouteUrlGenerator;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Arr;
 
@@ -46,19 +46,15 @@ class LocalizedUrlGenerator extends UrlGenerator
 
         $translation ??= $route;
 
-        $candidates = $canFallback && $translation !== $route->canonical()
-            ? [$translation, $route->canonical()]
-            : [$translation];
-
-        foreach ($candidates as $candidate) {
-            $keys = $this->localizedRouteKeys($candidate, $parameters);
-
-            if (! in_array(null, $keys, true)) {
-                return parent::toRoute($candidate, array_replace($parameters, $keys), $absolute);
+        try {
+            return parent::toRoute($translation, $parameters, $absolute);
+        } catch (MissingLocalizedRouteKeyException $exception) {
+            if (! $canFallback || ! $translation->isTranslation()) {
+                throw $exception;
             }
-        }
 
-        throw MissingLocalizedRouteKeyException::forParameters($candidate, array_keys($keys, null, true));
+            return parent::toRoute($route, $parameters, $absolute);
+        }
     }
 
     /**
@@ -85,20 +81,8 @@ class LocalizedUrlGenerator extends UrlGenerator
         return $urls;
     }
 
-    /**
-     * @param  array<int|string, mixed>  $parameters
-     * @return array<int|string, ?string>
-     */
-    protected function localizedRouteKeys(Route $route, array $parameters): array
+    protected function routeUrl(): RouteUrlGenerator
     {
-        $keys = [];
-
-        foreach ($parameters as $name => $parameter) {
-            if ($parameter instanceof HasLocalizedRouteKey) {
-                $keys[$name] = $parameter->getLocalizedRouteKey($route->locale(), $route->bindingFieldFor($name));
-            }
-        }
-
-        return $keys;
+        return $this->routeGenerator ??= new LocalizedRouteUrlGenerator($this, $this->request);
     }
 }

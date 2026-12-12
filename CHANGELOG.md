@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Resolves positional localized model keys by route parameter name and leaves query string models to Laravel.
 - Keeps internal route defaults out of locale redirects, switcher URLs and hreflang links.
 - Keeps the canonical locale in Wayfinder when a regional variant exists on a route without model bindings.
 - Resolves translated model keys for locale-suffixed Ziggy route names.
