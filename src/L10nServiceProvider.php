@@ -4,6 +4,7 @@ namespace Goodcat\L10n;
 
 use Closure;
 use Goodcat\L10n\Contracts\LocaleMatcher;
+use Goodcat\L10n\Listeners\GenerateWayfinderMetadata;
 use Goodcat\L10n\Listeners\RegisterLocalizedViewsPath;
 use Goodcat\L10n\Listeners\RegisterWayfinderCanonicalRoute;
 use Goodcat\L10n\Middleware\RedirectToPreferredLocale;
@@ -14,6 +15,7 @@ use Goodcat\L10n\Mixin\LocalizedRouter;
 use Goodcat\L10n\Mixin\LocalizedRouteRegistrar;
 use Goodcat\L10n\Routing\LocaleMatcher as DefaultLocaleMatcher;
 use Goodcat\L10n\Routing\LocalizedUrlGenerator;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
@@ -70,6 +72,7 @@ class L10nServiceProvider extends ServiceProvider
 
         Event::listen(LocaleUpdated::class, RegisterLocalizedViewsPath::class);
         Event::listen(CommandStarting::class, RegisterWayfinderCanonicalRoute::class);
+        Event::listen(CommandFinished::class, GenerateWayfinderMetadata::class);
     }
 
     /**

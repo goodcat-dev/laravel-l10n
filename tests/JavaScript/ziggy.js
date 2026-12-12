@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { route } from '../../resources/js/ziggy.js';
+import { route, useRoute } from '../../resources/js/ziggy.js';
 
 const definition = (uri) => ({
     uri,
@@ -88,6 +88,22 @@ assert.equal(
     'https://example.com/pt_br/exemplo/5',
 );
 
+const portuguese = {
+    ...explicit.routes,
+    'example.pt_BR': definition('pt-br/exemplo/{id}'),
+    'example.pt-PT': definition('pt-pt/exemplo/{id}'),
+};
+const withBaseLanguage = {
+    ...explicit,
+    routes: { ...portuguese, 'example.pt': definition('pt/exemplo/{id}') },
+};
+
+document.documentElement.lang = 'pt-AO';
+
+assert.equal(route('example', 13, false, { ...explicit, routes: portuguese }), '/pt-br/exemplo/13');
+assert.equal(route('example', 14, false, withBaseLanguage), '/pt/exemplo/14');
+assert.equal(route('example', { id: 15, lang: 'pt-AO' }, false, withBaseLanguage), '/example/15');
+
 delete globalThis.document;
 
 assert.equal(route('example', 6, true, explicit), 'https://example.com/example/6');
@@ -95,3 +111,31 @@ assert.equal(
     route('example', { id: 7, lang: 'es' }, true, explicit),
     'https://example.com/es/ejemplo/7',
 );
+
+let currentLocale = 'es-MX';
+const matchedCalls = [];
+const localizedRoute = useRoute({
+    getLocale: () => currentLocale,
+    matchLocale: (locale, availableLocales) => {
+        matchedCalls.push([locale, availableLocales]);
+
+        return locale.split('-')[0];
+    },
+});
+
+assert.equal(localizedRoute('example', 8, false, explicit), '/es/ejemplo/8');
+assert.equal(localizedRoute('example', { id: 9, lang: 'es-MX' }, false, explicit), '/example/9');
+
+currentLocale = 'es';
+assert.equal(localizedRoute('example', 10, false, explicit), '/es/ejemplo/10');
+assert.deepEqual(matchedCalls, [['es-MX', ['es']]]);
+
+const unavailable = useRoute({ getLocale: () => 'fr', matchLocale: () => 'it' });
+assert.equal(unavailable('example', 11, false, explicit), '/example/11');
+const withoutFallback = useRoute({ getLocale: () => 'es_MX', matchLocale: () => undefined });
+assert.equal(withoutFallback('example', 16, false, explicit), '/example/16');
+
+globalThis.Ziggy = explicit;
+currentLocale = 'es-MX';
+assert.equal(localizedRoute('example', 12, false), '/es/ejemplo/12');
+delete globalThis.Ziggy;

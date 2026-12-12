@@ -480,13 +480,9 @@ Route::get('/foo/{id}', Controller::class)
     ->name('foo');
 ```
 
-Both helpers resolve the locale in the following order:
+Both helpers read the locale from the `lang` parameter if provided, or from the `lang` attribute of `<html>` otherwise. They recognize regional separators such as `pt-BR` and `pt_BR`.
 
-1. The `lang` parameter, if provided.
-2. The `lang` attribute of the `<html lang="en">` element, normalized to Laravel's locale format (`pt-BR` matches a `pt_BR` route).
-3. The canonical route, when no localized route matches.
-
-During server-side rendering, pass `lang` explicitly to select a localized route; without it, the helpers fall back to the canonical route.
+For an implicit locale, the helpers look for an exact match, then the base language, then the first available variant of that language. For example, `es-MX` uses `es` if available, or `es_AR` if that is the first available Spanish variant. If none matches, they use the canonical route. An explicit `lang` skips the language fallback: it uses the matching localized route or the canonical route.
 
 ### Wayfinder
 
@@ -512,6 +508,25 @@ The `LocalizedRoutes` type is also exported, to type your own wrappers and compo
 
 To call the canonical route directly, use `foo.__canonical({ id: 1 })`.
 
+#### Translated Route Keys
+
+After publishing the helper, run `php artisan wayfinder:generate`. L10n attaches binding and locale metadata directly to the generated modules for localized routes with model bindings. Both `route()` and `useRoute()` read it from the route object you pass in, so you only import the routes you use. Regenerate the modules when bindings change.
+
+For `blog/{post:slug}`, pass a model serialized with all its slug translations. A visible translated `slug` on a Spatie model has this shape when passed directly as an Inertia prop:
+
+```ts
+import { route } from '@/l10n';
+import showPost from '@/routes/blog/show';
+
+const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
+
+route(showPost, { post, lang: 'it' }).url;
+```
+
+The helper looks up the key in the locale of the selected route. If an implicit selection has no translated key, it retries the canonical route with its own locale. If the selected route was requested explicitly, or the canonical key is also missing, it throws an error.
+
+To support a different data shape, pass `keyResolver(value, { field, locale, parameter, route })` to `useRoute()`. Return a string or number to replace the parameter, `undefined` to forward it unchanged, or `null` to indicate a missing key.
+
 ### Ziggy
 
 If you're using Ziggy, publish the JavaScript helper:
@@ -531,3 +546,15 @@ route('foo', { id: 1, lang: 'it' });
 ```
 
 All Ziggy arguments are forwarded, including an explicit configuration object as the fourth argument. Calling `route()` without a route name returns Ziggy's `Router` instance as usual.
+
+### Custom Locale Sources and Matching
+
+The published helpers also export `useRoute()`. Pass `getLocale` to read the current locale from your app, including during server-side rendering:
+
+```js
+import { useRoute } from '@/l10n';
+
+const route = useRoute({ getLocale: () => page.props.locale });
+```
+
+The built-in language fallback still applies. To replace it, pass `matchLocale(locale, availableLocales)` and return one of the available locale keys. Return `undefined` or `null` to use the canonical route. The hook runs only when the implicit locale has no exact match.

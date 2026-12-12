@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- Adds `useRoute()` with optional `getLocale` and `matchLocale` hooks for Wayfinder and Ziggy.
+- Resolves translated route keys in Wayfinder, with a default resolver for Spatie translation maps.
+
+### Changed
+
+- Wayfinder and Ziggy fall back to the base language or another region for implicit locales.
+
 ### Fixed
 
 - Clears the view finder cache when the locale changes so views use the new locale's templates.
