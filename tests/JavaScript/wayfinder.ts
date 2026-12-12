@@ -22,6 +22,18 @@ const es = (args: Arguments = {}): Definition => ({
 
 const routes = { __canonical: canonical, es };
 
+const help = {
+    __canonical: (_options?: object): Definition => ({ method: 'get', url: '/help' }),
+    en_GB: (_options?: object): Definition => ({ method: 'get', url: '/en_GB/help' }),
+};
+Object.defineProperty(help, '__l10n', {
+    value: {
+        name: 'help',
+        locales: { __canonical: 'en', en_GB: 'en_GB' },
+        bindings: {},
+    } satisfies WayfinderRouteMetadata,
+});
+
 const expectUrl = (actual: Definition, expected: string): void => {
     if (actual.url !== expected) {
         throw new Error(`Expected ${expected}, received ${actual.url}`);
@@ -38,6 +50,10 @@ Object.defineProperty(globalThis, 'document', {
 });
 
 document.documentElement.lang = 'es';
+
+expectUrl(useRoute({ getLocale: () => 'en' })(help), '/help');
+expectUrl(useRoute({ getLocale: () => 'en-US' })(help, {}), '/help');
+expectUrl(route(help, { lang: 'en-GB' }), '/en_GB/help');
 
 expectUrl(route(routes), '/es/ejemplo/');
 expectUrl(route(routes, { id: 1 }), '/es/ejemplo/1');

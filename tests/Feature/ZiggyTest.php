@@ -58,8 +58,8 @@ it('generates localized routes with Ziggy', function (
             ->toBe(['canonicalLocale' => 'en'])
             ->and($config['routes']['example.es']['uri'])
             ->toBe($localizedUri)
-            ->and($config['routes']['example.es'])
-            ->not->toHaveKey('__l10n');
+            ->and($config['routes']['example.es']['__l10n'])
+            ->toBe(['locale' => 'es']);
     } finally {
         File::delete(base_path($path));
     }

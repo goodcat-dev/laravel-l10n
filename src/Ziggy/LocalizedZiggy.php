@@ -36,6 +36,8 @@ class LocalizedZiggy extends Ziggy
 
             if ($route?->isCanonical()) {
                 $manifest['routes'][$name]['__l10n'] = ['canonicalLocale' => $route->locale()];
+            } elseif ($route?->isTranslation()) {
+                $manifest['routes'][$name]['__l10n'] = ['locale' => $route->locale()];
             }
         }
 

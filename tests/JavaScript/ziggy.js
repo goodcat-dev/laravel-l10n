@@ -70,6 +70,13 @@ const regional = {
 
 document.documentElement.lang = 'pt-BR';
 
+const hyphenated = {
+    ...explicit,
+    routes: { ...explicit.routes, 'example.pt-BR': definition('pt-br/exemplo/{id}') },
+};
+assert.equal(route('example', { id: 4, lang: 'pt_BR' }, false, hyphenated), '/pt-br/exemplo/4');
+assert.equal(route('example', { id: 4, lang: 'pt_BR' }, false, regional), '/pt_br/exemplo/4');
+
 assert.equal(
     route('example', { id: 4 }, true, regional),
     'https://example.com/pt-br/exemplo/4',
@@ -149,13 +156,17 @@ const blog = {
     ...explicit,
     routes: {
         'blog.show': { ...blogDefinition('blog/{post}'), __l10n: { canonicalLocale: 'en' } },
-        'blog.show.it': blogDefinition('it/diario/{post}'),
+        'blog.show.it': { ...blogDefinition('it/diario/{post}'), __l10n: { locale: 'it' } },
         'blog.show.en_GB': blogDefinition('en-gb/blog/{post}'),
     },
 };
 const post = { slug: { en: 'hello', it: 'ciao' } };
 const untranslated = { slug: { en: 'hello' } };
 const blogRoute = useRoute({ getLocale: () => 'it_CH' });
+
+const italianOnly = { ...blog, routes: { 'blog.show.it': blog.routes['blog.show.it'] } };
+assert.equal(route('blog.show.it', { post }, false, italianOnly), '/it/diario/ciao');
+assert.throws(() => blogRoute('blog.show.it', { post: untranslated }, false, blog), /Missing localized route key.*\(it\)/);
 
 assert.equal(blogRoute('blog.show', { post }, false, blog), '/it/diario/ciao');
 assert.equal(blogRoute('blog.show', [post, { _query: { page: 2 } }], false, blog), '/it/diario/ciao?page=2');

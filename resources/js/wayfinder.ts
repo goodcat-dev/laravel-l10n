@@ -86,6 +86,11 @@ function resolveRouteParams(params: unknown, metadata: WayfinderRouteMetadata, l
     }
 
     const bindings = Object.entries(metadata.bindings);
+
+    if (!bindings.length) {
+        return { params };
+    }
+
     const [firstParameter, firstField] = bindings[0];
     const positional = Array.isArray(params);
     const named = params as Record<string, unknown>;

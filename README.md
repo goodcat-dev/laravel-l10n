@@ -408,6 +408,7 @@ route('products.catalog', { lang: 'es' }, false); // /es/productos
 
 const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
 route('posts.show', { post, lang: 'it' }, false); // /it/articoli/ciao-mondo
+route('posts.show.it', { post }, false); // /it/articoli/ciao-mondo
 ```
 
 Omit `false` for absolute URLs. Pass a Ziggy configuration as the fourth argument, or call `route()` without arguments to access Ziggy's router.

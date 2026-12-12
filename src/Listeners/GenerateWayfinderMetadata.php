@@ -41,10 +41,6 @@ class GenerateWayfinderMetadata
 
             $bindings = $wayfinder->parameters()->mapWithKeys(fn ($parameter) => [$parameter->name => $parameter->key]);
 
-            if ($bindings->filter()->isEmpty()) {
-                continue;
-            }
-
             $routeName = Str::beforeLast($name, '.');
             $canonicalLocale = $route->locale();
             $locales = [RegisterWayfinderCanonicalRoute::MARKER => $canonicalLocale];
@@ -60,7 +56,7 @@ class GenerateWayfinderMetadata
                 'name' => $routeName,
                 'canonicalLocale' => $canonicalLocale,
                 'locales' => $locales,
-                'bindings' => $bindings->all(),
+                'bindings' => (object) $bindings->all(),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
             $this->appendMetadata($path.'/routes/'.str_replace('.', '/', $routeName).'/index.ts', $metadata);

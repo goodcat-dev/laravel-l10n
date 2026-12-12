@@ -116,14 +116,15 @@ export function useRoute({
 
         const manifest = config ?? getZiggyConfig();
         const routes = manifest?.routes ?? {};
-        const canonicalLocale = routes[name]?.__l10n?.canonicalLocale;
-        const locale = lang ?? getLocale();
+        const { canonicalLocale, locale: translationLocale } = routes[name]?.__l10n ?? {};
+        const locale = translationLocale ?? lang ?? getLocale();
         let selected = name;
-        let selectedLocale = canonicalLocale;
+        let selectedLocale = translationLocale ?? canonicalLocale;
 
-        if (locale && locale !== canonicalLocale) {
+        if (!translationLocale && locale && locale !== canonicalLocale) {
             const prefix = `${name}.`;
-            let match = [locale, locale.replaceAll('-', '_')].find(candidate => Object.hasOwn(routes, `${prefix}${candidate}`));
+            const candidates = [locale, locale.replaceAll('-', '_'), locale.replaceAll('_', '-')];
+            let match = candidates.find(candidate => candidate === canonicalLocale || Object.hasOwn(routes, `${prefix}${candidate}`));
 
             if (!match && lang == null) {
                 const availableLocales = Object.keys(routes)

@@ -79,18 +79,7 @@ class L10nServiceProvider extends ServiceProvider
         Event::listen(CommandFinished::class, GenerateWayfinderMetadata::class);
 
         if (class_exists(Ziggy::class)) {
-            $config = $this->app->make(Repository::class);
-            $outputs = [
-                'file' => Output\File::class,
-                'merge_script' => Output\MergeScript::class,
-                'script' => Output\Script::class,
-            ];
-
-            if (class_exists(ZiggyJson::class)) {
-                $outputs['json'] = Output\Json::class;
-            }
-
-            $config->set('ziggy.output', array_replace($outputs, $config->get('ziggy.output') ?? []));
+            $this->configureZiggyOutputs();
         }
     }
 
@@ -134,6 +123,23 @@ class L10nServiceProvider extends ServiceProvider
         RouteRegistrar::mixin(new LocalizedRouteRegistrar);
         Application::mixin(new LocalizedApplication);
         Route::mixin(new LocalizedRoute);
+    }
+
+    protected function configureZiggyOutputs(): void
+    {
+        $config = $this->app->make(Repository::class);
+
+        $outputs = [
+            'file' => Output\File::class,
+            'merge_script' => Output\MergeScript::class,
+            'script' => Output\Script::class,
+        ];
+
+        if (class_exists(ZiggyJson::class)) {
+            $outputs['json'] = Output\Json::class;
+        }
+
+        $config->set('ziggy.output', array_replace($outputs, $config->get('ziggy.output') ?? []));
     }
 
     protected function requestRebinder(): Closure

@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Keeps the canonical locale in Wayfinder when a regional variant exists on a route without model bindings.
+- Resolves translated model keys for locale-suffixed Ziggy route names.
+- Matches explicit Ziggy locales with either hyphens or underscores, preferring the exact spelling.
 - Clears the view finder cache when the locale changes so views use the new locale's templates.
 - Matches regional application locales to available route translations when generating URLs.
 

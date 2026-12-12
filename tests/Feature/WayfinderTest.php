@@ -124,7 +124,7 @@ it('generates the canonical marker and binding metadata with Wayfinder', functio
         ->name('admin.example')
         ->lang(['es', 'pt_BR']);
 
-    Route::get('/help', fn () => 'Help')->name('admin.help')->lang(['es']);
+    Route::get('/help', fn () => 'Help')->name('admin.help')->lang(['fr_CA']);
 
     app(L10n::class)->registerLocalizedRoutes();
 
@@ -166,7 +166,9 @@ it('generates the canonical marker and binding metadata with Wayfinder', functio
             ->toContain('"bindings":{"post":"slug"}')
             ->toContain('// </l10n-wayfinder-metadata>');
 
-        expect(File::get($path.'/routes/admin/help/index.ts'))->not->toContain('__l10n');
+        expect(File::get($path.'/routes/admin/help/index.ts'))
+            ->toContain('"locales":{"__canonical":"fr","fr_CA":"fr_CA"}')
+            ->toContain('"bindings":{}');
         expect(File::exists($path.'/l10n-wayfinder-metadata.ts'))->toBeFalse();
 
         File::put($module, str_replace('"bindings":{"post":"slug"}', '"bindings":{"post":"old"}', $generated));
