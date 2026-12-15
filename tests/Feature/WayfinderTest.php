@@ -1,14 +1,17 @@
 <?php
 
 use Goodcat\L10n\L10n;
+use Goodcat\L10n\Listeners\GenerateWayfinderMetadata;
 use Goodcat\L10n\Listeners\RegisterWayfinderCanonicalRoute;
+use Goodcat\L10n\Tests\Support\Post;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\StringInput;
 use Symfony\Component\Console\Output\NullOutput;
 
@@ -114,30 +117,40 @@ it('renames canonical cached routes', function (string $strategy) {
     'prefix except default' => ['prefix_except_default'],
 ]);
 
-it('generates the canonical marker with Wayfinder', function () {
+it('generates the canonical marker and binding metadata with Wayfinder', function (bool $cached) {
     config(['app.fallback_locale' => 'fr']);
 
-    Route::get('/example/{id}', fn () => 'Hello, World!')
+    Route::get('/example/{post:slug}', fn (Post $post) => $post)
         ->name('admin.example')
         ->lang(['es', 'pt_BR']);
 
+    Route::get('/help', fn () => 'Help')->name('admin.help')->lang(['fr_CA']);
+
     app(L10n::class)->registerLocalizedRoutes();
 
-    Event::dispatch(
-        new CommandStarting('wayfinder:generate', new StringInput(''), new NullOutput)
-    );
+    if ($cached) {
+        /** @var RouteCollection $routes */
+        $routes = Route::getRoutes();
+        Route::setCompiledRoutes($routes->compile());
+    }
 
     $path = sys_get_temp_dir().'/laravel-l10n-wayfinder-'.bin2hex(random_bytes(8));
 
     try {
-        $exitCode = Artisan::call('wayfinder:generate', [
+        $kernel = app(Kernel::class);
+        $kernel->rerouteSymfonyCommandEvents();
+        $input = new ArrayInput([
+            'command' => 'wayfinder:generate',
             '--path' => $path,
             '--skip-actions' => true,
         ]);
+        $output = new NullOutput;
+        $exitCode = $kernel->handle($input, $output);
 
         expect($exitCode)->toBe(0);
 
-        $generated = File::get($path.'/routes/admin/example/index.ts');
+        $module = $path.'/routes/admin/example/index.ts';
+        $generated = File::get($module);
 
         expect($generated)
             ->toContain('export const __canonical')
@@ -145,8 +158,24 @@ it('generates the canonical marker with Wayfinder', function () {
             ->toContain('export const pt_BR')
             ->toContain('__canonical: Object.assign(__canonical, __canonical)')
             ->toContain('es: Object.assign(es, es)')
-            ->toContain('export default example');
+            ->toContain('export default example')
+            ->toContain('// <l10n-wayfinder-metadata>')
+            ->toContain('Object.defineProperty(example, "__l10n", { value:')
+            ->toContain('"canonicalLocale":"fr"')
+            ->toContain('"locales":{"__canonical":"fr","es":"es","pt_BR":"pt_BR"}')
+            ->toContain('"bindings":{"post":"slug"}')
+            ->toContain('// </l10n-wayfinder-metadata>');
+
+        expect(File::get($path.'/routes/admin/help/index.ts'))
+            ->toContain('"locales":{"__canonical":"fr","fr_CA":"fr_CA"}')
+            ->toContain('"bindings":{}');
+        expect(File::exists($path.'/l10n-wayfinder-metadata.ts'))->toBeFalse();
+
+        File::put($module, str_replace('"bindings":{"post":"slug"}', '"bindings":{"post":"old"}', $generated));
+        (new GenerateWayfinderMetadata)(new CommandFinished('wayfinder:generate', $input, $output, $exitCode));
+
+        expect(File::get($module))->toBe($generated);
     } finally {
         File::deleteDirectory($path);
     }
-});
+})->with([false, true]);

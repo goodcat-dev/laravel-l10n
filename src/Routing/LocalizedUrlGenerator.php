@@ -2,11 +2,12 @@
 
 namespace Goodcat\L10n\Routing;
 
-use Goodcat\L10n\Contracts\HasLocalizedRouteKey;
+use Goodcat\L10n\Contracts\LocaleMatcher;
 use Goodcat\L10n\Contracts\LocalizedRoute;
 use Goodcat\L10n\Routing\Exceptions\MissingLocalizedRouteKeyException;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Routing\Route;
+use Illuminate\Routing\RouteUrlGenerator;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Arr;
 
@@ -33,34 +34,41 @@ class LocalizedUrlGenerator extends UrlGenerator
 
         $locale = $lang ?? ($route->isTranslation() ? $route->locale() : app()->getLocale());
 
-        $translation = $route->getTranslation($locale) ?? $route;
+        $translation = $route->getTranslation($locale);
 
-        $candidates = $canFallback && $translation !== $route->canonical()
-            ? [$translation, $route->canonical()]
-            : [$translation];
+        if ($translation === null && $canFallback) {
+            $translations = $route->getTranslations();
 
-        foreach ($candidates as $candidate) {
-            $keys = $this->localizedRouteKeys($candidate, $parameters);
+            $match = app(LocaleMatcher::class)->match($locale, array_keys($translations));
 
-            if (! in_array(null, $keys, true)) {
-                return parent::toRoute($candidate, array_replace($parameters, $keys), $absolute);
-            }
+            $translation = $match === null ? null : ($translations[$match] ?? null);
         }
 
-        throw MissingLocalizedRouteKeyException::forParameters($candidate, array_keys($keys, null, true));
+        $translation ??= $route;
+
+        try {
+            return parent::toRoute($translation, $parameters, $absolute);
+        } catch (MissingLocalizedRouteKeyException $exception) {
+            if (! $canFallback || ! $translation->isTranslation()) {
+                throw $exception;
+            }
+
+            return parent::toRoute($route, $parameters, $absolute);
+        }
     }
 
     /**
      * @internal
      *
      * @param  Route&LocalizedRoute  $route
-     * @param  array<int|string, mixed>  $parameters
+     * @param  array<int|string, mixed>  $query
      * @return array<string, string>
      *
      * @throws UrlGenerationException
      */
-    public function toTranslations(Route $route, array $parameters = [], bool $absolute = true): array
+    public function toTranslations(Route $route, array $query = [], bool $absolute = true): array
     {
+        $parameters = Arr::only($route->parameters(), $route->parameterNames()) + $query;
         $urls = [];
 
         foreach ($route->getTranslations() as $locale => $translation) {
@@ -73,20 +81,8 @@ class LocalizedUrlGenerator extends UrlGenerator
         return $urls;
     }
 
-    /**
-     * @param  array<int|string, mixed>  $parameters
-     * @return array<int|string, ?string>
-     */
-    protected function localizedRouteKeys(Route $route, array $parameters): array
+    protected function routeUrl(): RouteUrlGenerator
     {
-        $keys = [];
-
-        foreach ($parameters as $name => $parameter) {
-            if ($parameter instanceof HasLocalizedRouteKey) {
-                $keys[$name] = $parameter->getLocalizedRouteKey($route->locale(), $route->bindingFieldFor($name));
-            }
-        }
-
-        return $keys;
+        return $this->routeGenerator ??= new LocalizedRouteUrlGenerator($this, $this->request);
     }
 }

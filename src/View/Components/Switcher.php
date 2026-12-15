@@ -32,7 +32,7 @@ class Switcher extends Component
 
         $this->current = $route->locale();
 
-        $this->translations = $url->toTranslations($route, $route->parameters() + request()->query());
+        $this->translations = $url->toTranslations($route, request()->query());
 
         if (count($this->translations) < 2) {
             $this->translations = [];

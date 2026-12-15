@@ -1,4 +1,4 @@
-import { route } from '../../resources/js/wayfinder.ts';
+import { route, routeFactory, type WayfinderRouteMetadata } from '../../resources/js/wayfinder.ts';
 
 type Arguments = {
     id?: number;
@@ -22,6 +22,18 @@ const es = (args: Arguments = {}): Definition => ({
 
 const routes = { __canonical: canonical, es };
 
+const help = {
+    __canonical: (_options?: object): Definition => ({ method: 'get', url: '/help' }),
+    en_GB: (_options?: object): Definition => ({ method: 'get', url: '/en_GB/help' }),
+};
+Object.defineProperty(help, '__l10n', {
+    value: {
+        name: 'help',
+        locales: { __canonical: 'en', en_GB: 'en_GB' },
+        bindings: {},
+    } satisfies WayfinderRouteMetadata,
+});
+
 const expectUrl = (actual: Definition, expected: string): void => {
     if (actual.url !== expected) {
         throw new Error(`Expected ${expected}, received ${actual.url}`);
@@ -38,6 +50,10 @@ Object.defineProperty(globalThis, 'document', {
 });
 
 document.documentElement.lang = 'es';
+
+expectUrl(routeFactory({ getLocale: () => 'en' })(help), '/help');
+expectUrl(routeFactory({ getLocale: () => 'en-US' })(help, {}), '/help');
+expectUrl(route(help, { lang: 'en-GB' }), '/en_GB/help');
 
 expectUrl(route(routes), '/es/ejemplo/');
 expectUrl(route(routes, { id: 1 }), '/es/ejemplo/1');
@@ -101,12 +117,92 @@ document.documentElement.lang = 'zh-Hant-TW';
 
 expectUrl(route(regional, { id: 9 }), '/zh/example/9');
 
+const pt_PT = (args: Arguments = {}): Definition => ({
+    method: 'get',
+    url: `/pt-pt/exemplo/${args.id ?? ''}`,
+});
+const pt = (args: Arguments = {}): Definition => ({
+    method: 'get',
+    url: `/pt/base/${args.id ?? ''}`,
+});
+const portuguese = { ...regional, pt_PT };
+
+document.documentElement.lang = 'pt-AO';
+
+expectUrl(route(portuguese, { id: 12 }), '/pt/exemplo/12');
+expectUrl(route({ ...portuguese, pt }, { id: 13 }), '/pt/base/13');
+expectUrl(route({ ...portuguese, pt }, { id: 14, lang: 'pt-AO' }), '/example/14');
+
 Reflect.deleteProperty(globalThis, 'document');
 
 expectUrl(route(regional, { id: 10, lang: 'pt-BR' }), '/pt/exemplo/10');
 expectUrl(route(regional, { id: 11 }), '/example/11');
 expectUrl(route(posts, 6), '/posts/6');
 expectUrl(route(posts, [7]), '/posts/7');
+
+let currentLocale = 'es-MX';
+const matchedCalls: [string, readonly string[]][] = [];
+const localizedRoute = routeFactory({
+    getLocale: () => currentLocale,
+    matchLocale: (locale, availableLocales) => {
+        matchedCalls.push([locale, availableLocales]);
+
+        return locale.split('-')[0];
+    },
+});
+
+expectUrl(localizedRoute(posts, 8), '/es/articulos/8');
+expectUrl(localizedRoute(posts, { post: 9, lang: 'es-MX' }), '/posts/9');
+
+currentLocale = 'es';
+expectUrl(localizedRoute(posts, 10), '/es/articulos/10');
+
+if (JSON.stringify(matchedCalls) !== JSON.stringify([['es-MX', ['es']]])) {
+    throw new Error('Expected the hook only for an implicit locale without an exact route.');
+}
+
+expectUrl(routeFactory({ getLocale: () => 'fr', matchLocale: () => 'it' })(posts, 11), '/posts/11');
+expectUrl(routeFactory({ getLocale: () => 'es_MX', matchLocale: () => undefined })(posts, 12), '/posts/12');
+
+type ArticleArgs = { post: string | { slug: string } };
+const articles = {
+    __canonical: ({ post }: ArticleArgs): Definition => ({ method: 'get', url: `/blog/${post}` }),
+    it: ({ post }: ArticleArgs): Definition => ({ method: 'get', url: `/it/diario/${post}` }),
+};
+Object.defineProperty(articles, '__l10n', {
+    value: {
+        name: 'blog.show',
+        locales: { __canonical: 'en', it: 'it' },
+        bindings: { post: 'slug' },
+    } satisfies WayfinderRouteMetadata,
+});
+const articleRoute = routeFactory({ getLocale: () => 'it_CH' });
+const post = { slug: { en: 'hello', it: 'ciao' } };
+const untranslatedPost = { slug: { en: 'hello' } };
+
+expectUrl(articleRoute(articles, { post }), '/it/diario/ciao');
+expectUrl(articleRoute(articles, { post, lang: 'en' }), '/blog/hello');
+expectUrl(articleRoute(articles, { post: untranslatedPost }), '/blog/hello');
+expectUrl(articleRoute(articles, { post, lang: 'it_CH' }), '/blog/hello');
+
+try {
+    articleRoute(articles, { post: untranslatedPost, lang: 'it' });
+    throw new Error('Expected the explicitly selected route to require a translated slug.');
+} catch (error) {
+    if (!(error instanceof Error) || !error.message.includes('Missing localized route key for "post"')) {
+        throw error;
+    }
+}
+
+const customKeyRoute = routeFactory({
+    keyResolver: (value, { field, locale }) => {
+        const keys = value as { translations: Record<string, Record<string, string>> };
+
+        return keys.translations[locale]?.[field] ?? null;
+    },
+});
+
+expectUrl(customKeyRoute(articles, { post: { translations: { it: { slug: 'salve' } } }, lang: 'it' }), '/it/diario/salve');
 
 type QueryOptions = {
     query?: Record<string, string>;

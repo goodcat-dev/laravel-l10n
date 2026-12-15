@@ -1,6 +1,6 @@
 {
     "name": "goodcat/laravel-l10n",
-    "description": "An opinionated Laravel package for app localization",
+    "description": "An opinionated Laravel package for route localization",
     "license": "MIT",
     "autoload": {
         "psr-4": {
@@ -36,16 +36,16 @@
     ],
     "require": {
         "php": "^8.2",
-        "illuminate/support": "^12.44.0|^13.0",
-        "illuminate/routing": "^12.44.0|^13.0",
-        "illuminate/http": "^12.44.0|^13.0"
+        "illuminate/support": "^12.55.0|^13.0",
+        "illuminate/routing": "^12.55.0|^13.0",
+        "illuminate/http": "^12.55.0|^13.0"
     },
     "require-dev": {
         "orchestra/testbench": "^10.4|^11.0",
-        "laravel/pint": "^1.22",
+        "laravel/pint": "~1.30.7|^1.32.2",
         "larastan/larastan": "^3.5",
-        "pestphp/pest": "^3.8|^4.4",
-        "pestphp/pest-plugin-laravel": "^3.0|^4.0",
+        "pestphp/pest": "^3.8|^4.4|^5.0",
+        "pestphp/pest-plugin-laravel": "^3.0|^4.0|^5.0",
         "laravel/wayfinder": "^0.1.20",
         "tightenco/ziggy": "^2.0"
     },

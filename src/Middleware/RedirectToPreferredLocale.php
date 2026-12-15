@@ -32,7 +32,7 @@ class RedirectToPreferredLocale
             return $next($request);
         }
 
-        $urls = app(LocalizedUrlGenerator::class)->toTranslations($route, $route->parameters() + $request->query());
+        $urls = app(LocalizedUrlGenerator::class)->toTranslations($route, $request->query());
 
         if (count($urls) < 2) {
             return $next($request);
