@@ -138,7 +138,6 @@ app()->setLocale('it');
 route('products.catalog'); // /it/products
 route('products.catalog', ['lang' => 'en']); // /products
 route('products.catalog', ['lang' => 'es']); // /es/productos
-route('products.catalog.es'); // /es/productos
 
 action([PostController::class, 'show'], ['post' => 'ciao', 'lang' => 'it']);
 // /it/articoli/ciao
@@ -194,7 +193,7 @@ route('posts.show', ['post' => $post, 'lang' => 'it']); // /it/articoli/ciao-mon
 
 ### Missing localized route keys
 
-If the Italian slug is missing and the current locale is `it`, `route('posts.show', $post)` uses the English URL. An explicit request for Italian (`lang` or `posts.show.it`) throws `MissingLocalizedRouteKeyException`. The same rules apply to `action()`.
+If the Italian slug is missing and the current locale is `it`, `route('posts.show', $post)` uses the English URL. An explicit request for Italian with `lang` throws `MissingLocalizedRouteKeyException`. The same rules apply to `action()`.
 
 When building a sitemap, skip unavailable URLs:
 
@@ -399,7 +398,7 @@ With [Ziggy](https://github.com/tightenco/ziggy) installed, publish the JavaScri
 php artisan vendor:publish --tag=l10n-ziggy
 ```
 
-Include `@routes` before your scripts or regenerate your static configuration with `php artisan ziggy:generate`. Import `route` from `resources/js/l10n.js`. Use the original route name and pass the locale in `lang`:
+Import `route` from `resources/js/l10n.js`. Use the original route name and pass the locale in `lang`. When filtering routes, include the original route and each translation you want to use.
 
 ```js
 import { route } from '@/l10n';
@@ -408,18 +407,72 @@ route('products.catalog', { lang: 'es' }, false); // /es/productos
 
 const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
 route('posts.show', { post, lang: 'it' }, false); // /it/articoli/ciao-mondo
-route('posts.show.it', { post }, false); // /it/articoli/ciao-mondo
 ```
 
-Omit `false` for absolute URLs. Pass a Ziggy configuration as the fourth argument, or call `route()` without arguments to access Ziggy's router.
+Omit `false` for absolute URLs. Call `route()` without arguments to access Ziggy's router.
 
-To supply the configuration from PHP, including in a custom `ziggy.output` formatter, use:
+#### Static configuration
+
+Run `php artisan ziggy:generate` and pass the exported configuration as the fourth argument. The default file includes `canonicalLocale`, the Laravel fallback locale used to resolve the canonical slug. Regenerate the file when the fallback locale changes.
+
+```js
+import { route } from '@/l10n';
+import { Ziggy } from '@/ziggy';
+
+const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
+route('posts.show', { post, lang: 'en' }, false, Ziggy); // /articles/hello-world
+```
+
+#### Blade
+
+Place `@routes` before your application scripts. If you use translated slugs, set `canonicalLocale` immediately after the directive:
+
+```blade
+@routes
+<script>
+    Ziggy.canonicalLocale = @js(app()->getFallbackLocale());
+</script>
+```
+
+#### Custom configuration and SSR
+
+If you build the configuration in PHP, include the fallback locale alongside `routes`. Pass the resulting object as the fourth argument to `route()`. During SSR, select the current language separately with `lang` or [`routeFactory()`](#custom-locale-sources-and-matching).
 
 ```php
-use Goodcat\L10n\Ziggy\LocalizedZiggy;
 use Tighten\Ziggy\Ziggy;
 
-$config = (new LocalizedZiggy(new Ziggy))->toArray();
+$config = (new Ziggy)->toArray();
+$config['canonicalLocale'] = app()->getFallbackLocale();
+```
+
+#### Custom file formatters
+
+L10n respects an existing `ziggy.output.file` setting. If you keep your own formatter, include `canonicalLocale` in the configuration it exports, as shown above.
+
+To append JavaScript to the generated file while keeping the automatic locale, extend `Goodcat\L10n\Ziggy\LocalizedFile` and call `parent::__toString()`:
+
+```php
+namespace App\Ziggy;
+
+use Goodcat\L10n\Ziggy\LocalizedFile;
+
+class CustomFile extends LocalizedFile
+{
+    public function __toString(): string
+    {
+        $name = json_encode(config('app.name'), JSON_THROW_ON_ERROR);
+
+        return parent::__toString()."Ziggy.appName = {$name};\n";
+    }
+}
+```
+
+Set `output.file` in `config/ziggy.php` and run `php artisan ziggy:generate` again.
+
+```php
+'output' => [
+    'file' => App\Ziggy\CustomFile::class,
+],
 ```
 
 ### Translated slugs in JavaScript

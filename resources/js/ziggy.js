@@ -116,12 +116,12 @@ export function routeFactory({
 
         const manifest = config ?? getZiggyConfig();
         const routes = manifest?.routes ?? {};
-        const { canonicalLocale, locale: translationLocale } = routes[name]?.__l10n ?? {};
-        const locale = translationLocale ?? lang ?? getLocale();
+        const canonicalLocale = manifest?.canonicalLocale;
+        const locale = lang ?? getLocale();
         let selected = name;
-        let selectedLocale = translationLocale ?? canonicalLocale;
+        let selectedLocale = canonicalLocale;
 
-        if (!translationLocale && locale && locale !== canonicalLocale) {
+        if (locale && locale !== canonicalLocale) {
             const prefix = `${name}.`;
             const candidates = [locale, locale.replaceAll('-', '_'), locale.replaceAll('_', '-')];
             let match = candidates.find(candidate => candidate === canonicalLocale || Object.hasOwn(routes, `${prefix}${candidate}`));

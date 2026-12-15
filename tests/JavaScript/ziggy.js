@@ -154,9 +154,10 @@ const blogDefinition = uri => ({
 });
 const blog = {
     ...explicit,
+    canonicalLocale: 'en',
     routes: {
-        'blog.show': { ...blogDefinition('blog/{post}'), __l10n: { canonicalLocale: 'en' } },
-        'blog.show.it': { ...blogDefinition('it/diario/{post}'), __l10n: { locale: 'it' } },
+        'blog.show': blogDefinition('blog/{post}'),
+        'blog.show.it': blogDefinition('it/diario/{post}'),
         'blog.show.en_GB': blogDefinition('en-gb/blog/{post}'),
     },
 };
@@ -164,9 +165,9 @@ const post = { slug: { en: 'hello', it: 'ciao' } };
 const untranslated = { slug: { en: 'hello' } };
 const blogRoute = routeFactory({ getLocale: () => 'it_CH' });
 
-const italianOnly = { ...blog, routes: { 'blog.show.it': blog.routes['blog.show.it'] } };
-assert.equal(route('blog.show.it', { post }, false, italianOnly), '/it/diario/ciao');
-assert.throws(() => blogRoute('blog.show.it', { post: untranslated }, false, blog), /Missing localized route key.*\(it\)/);
+const french = { ...blog, canonicalLocale: 'fr' };
+assert.equal(route('blog.show', { post: { slug: { fr: 'salut' } } }, false, french), '/blog/salut');
+assert.equal(route('blog.show', { post, lang: 'it' }, false, blog), '/it/diario/ciao');
 
 assert.equal(blogRoute('blog.show', { post }, false, blog), '/it/diario/ciao');
 assert.equal(blogRoute('blog.show', [post, { _query: { page: 2 } }], false, blog), '/it/diario/ciao?page=2');

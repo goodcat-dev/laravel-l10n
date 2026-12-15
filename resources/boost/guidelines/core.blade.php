@@ -43,7 +43,7 @@ Route::lang(['es', 'it'])->group(function () {
 </code-snippet>
 @endverbatim
 
-After the application boots, the package registers localized variants of routes declared with `lang()`. A route named `example` gets variants such as `example.es` and `example.it`; its canonical route keeps the name `example`. To generate an URL for a specific locale, prefer passing `['lang' => $locale]` to `route('example', ...)` over constructing a localized name. Both `lang` and a localized name such as `route('example.es')` request that locale explicitly.
+After the application boots, the package registers localized variants of routes declared with `lang()`. Generate URLs with the original route name and pass `lang` to select a locale. Avoid constructing route names with locale suffixes.
 
 ## Route translation files
 
@@ -106,11 +106,10 @@ Pass the model, not its key, to `route()` and `action()`: a string parameter is 
 @verbatim
 <code-snippet name="Missing localized route key" lang="php">
 // Implicit locale: falls back to the canonical route
-route('posts.show', $post); // /posts/hello-world
+route('posts.show', $post); // /articles/hello-world
 
 // Explicit locale: throws Goodcat\L10n\Routing\Exceptions\MissingLocalizedRouteKeyException
 route('posts.show', ['post' => $post, 'lang' => 'it']);
-route('posts.show.it', $post);
 </code-snippet>
 @endverbatim
 
@@ -217,24 +216,53 @@ Both preserve the current query string, skip locales whose model has no localize
 
 ## JavaScript integration
 
-Publish stubs for client-side localized URL generation:
+Use the helper for the application's existing routing library. Import `route` and `routeFactory` from the published helper.
 
-- **Ziggy**: `php artisan vendor:publish --tag=l10n-ziggy` → `resources/js/l10n.js`
-- **Wayfinder**: `php artisan vendor:publish --tag=l10n-wayfinder` → `resources/js/l10n.ts`
+### Ziggy
+
+Publish with `php artisan vendor:publish --tag=l10n-ziggy` (`resources/js/l10n.js`). Use the original route name and pass `lang` to select a translation. Include the original route and all required translations in Ziggy's filters.
 
 @verbatim
-<code-snippet name="Ziggy usage" lang="js">
+<code-snippet name="Ziggy with a generated configuration" lang="js">
 import { route } from '@/l10n';
-route('example', { id: 1, lang: 'es' });
+import { Ziggy } from '@/ziggy';
+
+const post = { slug: { en: 'hello-world', it: 'ciao-mondo' } };
+route('posts.show', { post, lang: 'it' }, false, Ziggy);
 </code-snippet>
 @endverbatim
+
+For translated slugs, set `canonicalLocale` to the Laravel fallback locale. Keep it separate from the current page language.
+
+- Static file: `php artisan ziggy:generate` includes it automatically with the default formatter. Regenerate after changing the fallback locale.
+- Custom `ziggy.output.file`: preserve the application's formatter. Include `canonicalLocale` in its exported configuration, or extend `Goodcat\L10n\Ziggy\LocalizedFile` and call `parent::__toString()`.
+- Manual configuration or SSR: set `$config['canonicalLocale'] = app()->getFallbackLocale();` alongside `routes` and pass the configuration as the fourth argument.
+- Blade: use the global configuration and omit the fourth argument. For translated slugs, place this before the application scripts:
+
+@verbatim
+<code-snippet name="Ziggy with translated slugs in Blade" lang="blade">
+@routes
+<script>
+    Ziggy.canonicalLocale = @js(app()->getFallbackLocale());
+</script>
+</code-snippet>
+@endverbatim
+
+### Wayfinder
+
+Publish with `php artisan vendor:publish --tag=l10n-wayfinder` (`resources/js/l10n.ts`) and run `php artisan wayfinder:generate`. Pass a generated named route. Controller actions are unsupported.
 
 @verbatim
 <code-snippet name="Wayfinder usage" lang="ts">
 import { route } from '@/l10n';
 import example from '@/routes/example';
+
 route(example, { lang: 'es' }).url;
 </code-snippet>
 @endverbatim
 
-Both helpers resolve the locale from an explicit `lang` parameter, then `document.documentElement.lang`, and otherwise use the canonical route. During server-side rendering, pass `lang` explicitly to select a localized route. The Wayfinder helper supports named routes, not actions.
+### Locale and slug resolution
+
+Both helpers use explicit `lang` first, then the document language. During SSR, pass `lang` or use `routeFactory({ getLocale: () => page.props.locale })`. Implicit locales can match a base language or another region. An explicit `lang` bypasses regional fallback.
+
+Pass the model with its translations in the binding field. If the implicit locale has no slug, the helper tries the canonical route. A missing explicit or canonical slug throws an error. For other model shapes, supply `keyResolver` to `routeFactory()`.

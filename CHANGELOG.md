@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - Adds `routeFactory()` with optional `getLocale`, `matchLocale` and `keyResolver` callbacks for Wayfinder and Ziggy.
 - Resolves translated route keys in Wayfinder, with a default resolver for Spatie translation maps.
-- Resolves translated route keys in Ziggy using its bindings and the canonical locale.
+- Resolves translated route keys in Ziggy using its bindings and `Ziggy.canonicalLocale`.
 
 ### Changed
 
@@ -19,7 +19,6 @@ All notable changes to this project will be documented in this file.
 - Resolves positional localized model keys by route parameter name and leaves query string models to Laravel.
 - Keeps internal route defaults out of locale redirects, switcher URLs and hreflang links.
 - Keeps the canonical locale in Wayfinder when a regional variant exists on a route without model bindings.
-- Resolves translated model keys for locale-suffixed Ziggy route names.
 - Matches explicit Ziggy locales with either hyphens or underscores, preferring the exact spelling.
 - Clears the view finder cache when the locale changes so views use the new locale's templates.
 - Matches regional application locales to available route translations when generating URLs.
