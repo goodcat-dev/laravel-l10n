@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## v0.5.5
+
+Released on _**2026-12-15**_.
+
 ### Added
 
 - Adds `routeFactory()` with optional `getLocale`, `matchLocale` and `keyResolver` callbacks for Wayfinder and Ziggy.
