@@ -36,9 +36,9 @@
     ],
     "require": {
         "php": "^8.2",
-        "illuminate/support": "^12.44.0|^13.0",
-        "illuminate/routing": "^12.44.0|^13.0",
-        "illuminate/http": "^12.44.0|^13.0"
+        "illuminate/support": "^12.55.0|^13.0",
+        "illuminate/routing": "^12.55.0|^13.0",
+        "illuminate/http": "^12.55.0|^13.0"
     },
     "require-dev": {
         "orchestra/testbench": "^10.4|^11.0",

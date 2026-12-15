@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Raises the minimum supported Laravel 12 version from 12.44.0 to 12.55.0.
 - Wayfinder and Ziggy fall back to the base language or another region for implicit locales.
 
 ### Fixed
