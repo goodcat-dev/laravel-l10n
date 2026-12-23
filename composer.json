@@ -1,6 +1,7 @@
 {
     "name": "goodcat/laravel-l10n",
-    "description": "An opinionated Laravel package for route localization",
+    "description": "Laravel route localization with translated URLs, domains and model slugs, supporting native route generation, Wayfinder and Ziggy.",
+    "homepage": "https://goodcat.dev/docs/laravel-l10n",
     "license": "MIT",
     "autoload": {
         "psr-4": {
@@ -30,8 +31,17 @@
     },
     "keywords": [
         "laravel",
-        "l10n",
         "localization",
+        "internationalization",
+        "i18n",
+        "l10n",
+        "routing",
+        "localized-routes",
+        "multilingual",
+        "translated-urls",
+        "translated-slugs",
+        "wayfinder",
+        "ziggy",
         "goodcat"
     ],
     "require": {
