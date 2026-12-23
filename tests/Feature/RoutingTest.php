@@ -560,7 +560,24 @@ test('locale() returns the locale served by the route', function () {
         ->and($routes->getByName('example.es')->locale())
         ->toBe('es')
         ->and($plain->locale())
-        ->toBe('en');
+        ->toBeNull();
+});
+
+test('locale() returns the fallback locale when every translation collides with the canonical route', function () {
+    config(['l10n.route_strategy' => 'no_prefix']);
+
+    $route = Route::get('/untranslated', fn () => 'Hello, World!')
+        ->name('untranslated')
+        ->lang(['es']);
+
+    expect($route->locale())->toBe('en');
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    expect($route->locale())
+        ->toBe('en')
+        ->and($route->getTranslations())
+        ->toBe(['en' => $route]);
 });
 
 test('getTranslations() returns every translation from any localized route', function () {
@@ -599,14 +616,14 @@ test('getTranslations() filters the translations by locale in the given order', 
         ->toBe([]);
 });
 
-test('getTranslations() returns only the fallback locale for a route without translations', function () {
+test('getTranslations() returns an empty array for a route without localization', function () {
     $plain = Route::get('/plain', fn () => 'Hello, World!');
 
     app(L10n::class)->registerLocalizedRoutes();
 
     expect($plain->getTranslations())
-        ->toBe(['en' => $plain])
-        ->and($plain->getTranslations('es'))
+        ->toBe([])
+        ->and($plain->getTranslations('en'))
         ->toBe([]);
 });
 
@@ -638,7 +655,7 @@ test('getTranslations() resolves the registered translations with cached routes'
 });
 
 test('getTranslations() throws when a registered translation is missing', function () {
-    $route = Route::get('/orphan', fn () => 'Hello, World!');
+    $route = Route::get('/orphan', fn () => 'Hello, World!')->lang(['es']);
 
     $route->setAction($route->getAction() + ['translations' => ['es' => 'missing-name']]);
 
@@ -668,13 +685,13 @@ test('getTranslation() returns the translation for a locale from any localized r
         ->toBeNull();
 });
 
-test('getTranslation() returns only the fallback locale for a route without translations', function () {
+test('getTranslation() returns null for a route without localization', function () {
     $plain = Route::get('/plain', fn () => 'Hello, World!');
 
     app(L10n::class)->registerLocalizedRoutes();
 
     expect($plain->getTranslation('en'))
-        ->toBe($plain)
+        ->toBeNull()
         ->and($plain->getTranslation('es'))
         ->toBeNull();
 });

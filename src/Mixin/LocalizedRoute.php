@@ -66,15 +66,16 @@ class LocalizedRoute
     }
 
     /**
-     * The locale served by this route. A route without l10n
-     * metadata counts as the fallback locale.
+     * The locale served by this route, or null for
+     * a route declared without `lang()`.
      *
-     * @return Closure(): string
+     * @return Closure(): ?string
      */
     public function locale(): Closure
     {
-        return function (): string {
-            return $this->getAction('locale') ?? app()->getFallbackLocale();
+        return function (): ?string {
+            return $this->getAction('locale')
+                ?? ($this->getAction('lang') ? app()->getFallbackLocale() : null);
         };
     }
 
@@ -91,6 +92,10 @@ class LocalizedRoute
             $canonical = (new LocalizedRoute)->canonical()->call($this);
 
             $canonicalLocale = $canonical->locale();
+
+            if ($canonicalLocale === null) {
+                return [];
+            }
 
             /** @var array<string, string> $names */
             $names = $canonical->getAction('translations') ?? [];

@@ -23,12 +23,12 @@ interface LocalizedRoute
     public function lang(array $translations = []): Route;
 
     /**
-     * The locale served by this route. A route without l10n
-     * metadata counts as the fallback locale.
+     * The locale served by this route, or null for
+     * a route declared without `lang()`.
      *
      * @see \Goodcat\L10n\Mixin\LocalizedRoute::locale
      */
-    public function locale(): string;
+    public function locale(): ?string;
 
     /**
      * The registered translations and canonical route, keyed by locale. Resolves

@@ -165,7 +165,7 @@ app()->getPreferredLocale(['en', 'es']); // ?string — best match among the giv
 app()->setPreferredLocale($locale); // accepts a locale or a list, dispatches PreferredLocaleUpdated event (see below)
 app()->isFallbackLocale('en'); // bool — true if 'en' is the fallback locale
 
-$request->route()->locale();   // string — the route's language, or the fallback locale for a non-localized route
+$request->route()->locale();   // ?string — the route's language, or null for a route without lang()
 $route->isCanonical();         // bool — true for the canonical route of a route declared with lang()
 $route->isTranslation();       // bool — true for a registered localized variant
 $route->getTranslation('es');  // ?Route — the registered route for a single locale

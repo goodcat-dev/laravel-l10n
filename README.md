@@ -317,7 +317,7 @@ $route->getTranslation('it')?->getName(); // 'products.catalog.it'
 array_keys($route->getTranslations()); // ['en', 'es', 'it']
 ```
 
-`getTranslation()` requires an exact locale and returns `null` if unavailable. On routes without `lang()`, `locale()` returns the fallback locale.
+`getTranslation()` requires an exact locale and returns `null` if unavailable. On routes without `lang()`, `locale()` returns `null` and `getTranslations()` returns an empty array.
 
 ## Components
 

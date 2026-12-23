@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- Returns `null` from the `locale()` route method on routes without `lang()`, instead of the fallback locale.
+- Returns an empty array from `getTranslations()` and `null` from `getTranslation()` on routes without `lang()`.
+
 ## v0.5.5
 
 Released on _**2026-12-15**_.
