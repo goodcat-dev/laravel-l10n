@@ -9,4 +9,11 @@ parameters:
         - src/
         - tests/
 
-    level: 7
+    level: 8
+
+    ignoreErrors:
+        -
+            identifiers:
+                - method.nonObject
+                - property.nonObject
+            path: tests/*

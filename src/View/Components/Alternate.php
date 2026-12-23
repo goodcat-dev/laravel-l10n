@@ -32,7 +32,10 @@ class Alternate extends Component
 
         $this->alternates = $url->toTranslations($route, request()->query());
 
-        $this->canonical = $this->alternates[$route->canonical()->locale()] ?? '';
+        /** @var string $canonicalLocale */
+        $canonicalLocale = $route->canonical()->locale();
+
+        $this->canonical = $this->alternates[$canonicalLocale] ?? '';
 
         if (count($this->alternates) < 2) {
             $this->alternates = [];

@@ -133,13 +133,16 @@ class LocalizedRouteUrlGenerator extends RouteUrlGenerator
     {
         $missing = [];
 
+        /** @var string $locale */
+        $locale = $route->locale();
+
         foreach ($route->parameterNames() as $name) {
             $value = $parameters[$name];
 
             $field = $route->bindingFieldFor($name);
 
             if ($value instanceof HasLocalizedRouteKey) {
-                $parameters[$name] = $value->getLocalizedRouteKey($route->locale(), $field);
+                $parameters[$name] = $value->getLocalizedRouteKey($locale, $field);
 
                 if ($parameters[$name] === null) {
                     $missing[] = $name;

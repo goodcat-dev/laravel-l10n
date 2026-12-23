@@ -4,6 +4,7 @@ namespace Goodcat\L10n\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 class SetLocale
@@ -13,6 +14,7 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
+        /** @var Route $route */
         $route = $request->route();
 
         if ($locale = $route->getAction('locale')) {

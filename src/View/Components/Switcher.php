@@ -30,7 +30,10 @@ class Switcher extends Component
             return;
         }
 
-        $this->current = $route->locale();
+        /** @var string $locale */
+        $locale = $route->locale();
+
+        $this->current = $locale;
 
         $this->translations = $url->toTranslations($route, request()->query());
 
