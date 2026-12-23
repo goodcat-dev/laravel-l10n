@@ -21,7 +21,7 @@ To enable optional preferred locale detection, register `SetPreferredLocale` in 
 @endverbatim
 
 - `SetLocale` sets the active application and request locale to the route's language. Canonical routes declared with `lang()` explicitly use `APP_FALLBACK_LOCALE` in every strategy, even if their translations collide. Routes without localization preserve the application's locale.
-- `SetPreferredLocale` checks Session, User, then Browser and stores the preferences of the first resolver that detects any, as an ordered list, in `config('app.preferred_locales')` for the current application. It does not persist them to the session or user.
+- `SetPreferredLocale` checks User, then Browser and stores the preferences of the first resolver that detects any, as an ordered list, in `config('app.preferred_locales')` for the current application. It does not persist them to the session or user.
 - `RedirectToPreferredLocale` is optional: append it after `SetPreferredLocale`. On the first GET request of a session to a route with translations, it redirects (302) to the preferred locale when available. The package orders it after `SubstituteBindings`, so redirects use the bound models. It requires a session.
 
 ## Route definitions
@@ -135,11 +135,10 @@ With `prefix_except_default` (default), the fallback locale keeps the unprefixed
 
 `SetPreferredLocale` middleware runs resolvers in order. The first non-null result wins:
 
-1. **SessionLocale** (deprecated) — reads `session('locale')`
-2. **UserLocale** — calls `$user->preferredLocale()` if the user model implements `HasLocalePreference`
-3. **BrowserLocale** — parses `Accept-Language` header and returns all its languages in order of preference
+1. **UserLocale** — calls `$user->preferredLocale()` if the user model implements `HasLocalePreference`
+2. **BrowserLocale** — parses `Accept-Language` header and returns all its languages in order of preference
 
-`SessionLocale` remains in the default chain for compatibility. For session-based preferences, implement a custom `LocaleResolver` matching the session key written by the application. Neither Laravel nor this package automatically writes `session('locale')`.
+For session-based preferences, implement a custom `LocaleResolver` matching the session key written by the application.
 
 Override the resolver chain:
 

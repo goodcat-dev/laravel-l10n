@@ -6,7 +6,6 @@ use Goodcat\L10n\L10n;
 use Goodcat\L10n\Middleware\RedirectToPreferredLocale;
 use Goodcat\L10n\Middleware\SetPreferredLocale;
 use Goodcat\L10n\Resolvers\BrowserLocale;
-use Goodcat\L10n\Resolvers\SessionLocale;
 use Goodcat\L10n\Resolvers\UserLocale;
 use Goodcat\L10n\Tests\Support\Post;
 use Goodcat\L10n\Tests\Support\User;
@@ -20,7 +19,6 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\withHeader;
-use function Pest\Laravel\withSession;
 
 beforeEach(fn () => L10n::$preferredLocaleResolvers = []);
 
@@ -112,17 +110,6 @@ it('detects preferred locale from user', function (Authenticatable $user) {
     'withPreferredLocale' => new User,
     'withoutPreferredLocale' => new Authenticatable,
 ]);
-
-it('detects preferred locale from the session', function () {
-    L10n::$preferredLocaleResolvers = [new SessionLocale];
-
-    Route::get('/example', fn () => 'Hello, World!')
-        ->middleware([StartSession::class, SetPreferredLocale::class]);
-
-    withSession(['locale' => 'fr'])->get('/example');
-
-    expect(app()->getPreferredLocale())->toBe('fr');
-});
 
 it('checks the preference once and allows switching afterwards', function (string $path, bool $redirects) {
     L10n::$preferredLocaleResolvers = [new BrowserLocale];

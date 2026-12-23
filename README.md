@@ -227,9 +227,8 @@ Add `SetPreferredLocale` to the `web` group in `bootstrap/app.php` to read the v
 
 The first available preference wins:
 
-1. The session's `locale` value (`SessionLocale`, deprecated).
-2. The authenticated user's `preferredLocale()` if the user implements `Illuminate\Contracts\Translation\HasLocalePreference`.
-3. The browser's `Accept-Language` list, in preference order.
+1. The authenticated user's `preferredLocale()` if the user implements `Illuminate\Contracts\Translation\HasLocalePreference`.
+2. The browser's `Accept-Language` list, in preference order.
 
 ```php
 app()->getPreferredLocales(); // ['es_ES', 'es', 'en']

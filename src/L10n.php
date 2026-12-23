@@ -5,7 +5,6 @@ namespace Goodcat\L10n;
 use Goodcat\L10n\Contracts\LocalizedRoute;
 use Goodcat\L10n\Resolvers\BrowserLocale;
 use Goodcat\L10n\Resolvers\LocaleResolver;
-use Goodcat\L10n\Resolvers\SessionLocale;
 use Goodcat\L10n\Resolvers\UserLocale;
 use Goodcat\L10n\Routing\RouteStrategy;
 use Illuminate\Routing\Route;
@@ -89,7 +88,6 @@ class L10n
     {
         if (! isset(self::$preferredLocaleResolvers)) {
             self::$preferredLocaleResolvers = [
-                new SessionLocale,
                 new UserLocale,
                 new BrowserLocale,
             ];
