@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Laravel\Wayfinder\Route as WayfinderRoute;
 use RuntimeException;
 
+/** @internal */
 class GenerateWayfinderMetadata
 {
     private const BLOCK_START = '// <l10n-wayfinder-metadata>';

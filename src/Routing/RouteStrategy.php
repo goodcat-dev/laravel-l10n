@@ -2,6 +2,7 @@
 
 namespace Goodcat\L10n\Routing;
 
+/** @internal */
 enum RouteStrategy: string
 {
     case NoPrefix = 'no_prefix';

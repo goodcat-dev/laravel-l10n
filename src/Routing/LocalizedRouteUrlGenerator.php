@@ -12,6 +12,7 @@ use Illuminate\Support\Arr;
 
 use function Illuminate\Support\enum_value;
 
+/** @internal */
 class LocalizedRouteUrlGenerator extends RouteUrlGenerator
 {
     /**

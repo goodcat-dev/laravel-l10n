@@ -2,6 +2,10 @@
 
 namespace Goodcat\L10n\Contracts;
 
+/**
+ * Describes the methods this package adds to Laravel's Application. Use it only as
+ * a type, without implementing it: minor releases may add new methods.
+ */
 interface LocalizedApplication
 {
     /**

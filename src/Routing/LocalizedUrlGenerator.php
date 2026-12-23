@@ -11,6 +11,7 @@ use Illuminate\Routing\RouteUrlGenerator;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Arr;
 
+/** @internal */
 class LocalizedUrlGenerator extends UrlGenerator
 {
     /**
@@ -58,8 +59,6 @@ class LocalizedUrlGenerator extends UrlGenerator
     }
 
     /**
-     * @internal
-     *
      * @param  Route&LocalizedRoute  $route
      * @param  array<int|string, mixed>  $query
      * @return array<string, string>

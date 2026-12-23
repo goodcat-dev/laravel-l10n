@@ -7,6 +7,8 @@ use Illuminate\Routing\Router;
 use Illuminate\Routing\RouteRegistrar;
 
 /**
+ * @internal
+ *
  * @mixin Router
  */
 class LocalizedRouter

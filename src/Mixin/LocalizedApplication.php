@@ -6,6 +6,7 @@ use Closure;
 use Goodcat\L10n\Contracts\LocaleMatcher;
 use Goodcat\L10n\Events\PreferredLocaleUpdated;
 
+/** @internal */
 class LocalizedApplication
 {
     /** @return Closure(list<string>|null=): ?string */

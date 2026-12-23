@@ -12,6 +12,8 @@ use Illuminate\Support\Str;
 use Symfony\Component\Routing\Exception\RouteNotFoundException;
 
 /**
+ * @internal
+ *
  * @mixin Route
  *
  * @property array<string, mixed> $action

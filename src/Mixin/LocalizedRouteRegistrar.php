@@ -7,6 +7,8 @@ use Closure;
 use Illuminate\Routing\RouteRegistrar;
 
 /**
+ * @internal
+ *
  * @mixin RouteRegistrar
  *
  * @property array<string, mixed> $attributes

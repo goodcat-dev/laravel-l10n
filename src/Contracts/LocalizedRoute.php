@@ -4,6 +4,10 @@ namespace Goodcat\L10n\Contracts;
 
 use Illuminate\Routing\Route;
 
+/**
+ * Describes the methods this package adds to Laravel's Route. Use it only as
+ * a type, without implementing it: minor releases may add new methods.
+ */
 interface LocalizedRoute
 {
     /** @see \Goodcat\L10n\Mixin\LocalizedRoute::canonical */
@@ -48,12 +52,18 @@ interface LocalizedRoute
     public function getTranslation(string $locale): ?Route;
 
     /**
+     * @internal
+     *
      * @return array<string, Route>
      *
      * @see \Goodcat\L10n\Mixin\LocalizedRoute::makeTranslations
      */
     public function makeTranslations(): array;
 
-    /** @see \Goodcat\L10n\Mixin\LocalizedRoute::makeTranslation */
+    /**
+     * @internal
+     *
+     * @see \Goodcat\L10n\Mixin\LocalizedRoute::makeTranslation
+     */
     public function makeTranslation(string $locale): ?Route;
 }

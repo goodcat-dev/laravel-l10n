@@ -9,6 +9,7 @@ use Illuminate\Routing\RouteCollectionInterface;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Arr;
 
+/** @internal */
 class RegisterWayfinderCanonicalRoute
 {
     public const MARKER = '__canonical';

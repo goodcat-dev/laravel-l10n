@@ -6,6 +6,7 @@ use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\View\Factory;
 use Illuminate\View\FileViewFinder;
 
+/** @internal */
 class RegisterLocalizedViewsPath
 {
     public function __invoke(LocaleUpdated $event): void

@@ -17,6 +17,7 @@ class L10n
     /** @var list<LocaleResolver> */
     public static array $preferredLocaleResolvers;
 
+    /** @internal */
     public function registerLocalizedRoutes(): void
     {
         $router = app(Router::class);
@@ -82,6 +83,8 @@ class L10n
     }
 
     /**
+     * @internal
+     *
      * @return list<LocaleResolver>
      */
     public static function getPreferredLocaleResolvers(): array
