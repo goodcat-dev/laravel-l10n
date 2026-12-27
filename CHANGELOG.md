@@ -9,6 +9,10 @@ All notable changes to this project will be documented in this file.
 - Returns `null` from the `locale()` route method on routes without `lang()`, instead of the fallback locale.
 - Returns an empty array from `getTranslations()` and `null` from `getTranslation()` on routes without `lang()`.
 
+### Fixed
+
+- Keeps regular model keys on routes without `lang()` in Laravel releases after 13.49.
+
 ### Removed
 
 - Removes the deprecated `SessionLocale`; use a custom `LocaleResolver` for session-based preferences.
