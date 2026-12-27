@@ -821,6 +821,19 @@ it('matches positional localized keys to their route parameters', function () {
     expect(route('teams.posts.show', $post))->toBe('http://localhost/teams/5/posts/hello');
 });
 
+it('uses the regular route key on routes without translations', function () {
+    Route::get('/admin/posts/{post}', Controller::class)->name('admin.posts.show');
+
+    app(L10n::class)->registerLocalizedRoutes();
+
+    $post = new Post(['id' => 3, 'slug' => ['en' => 'hello', 'es' => 'hola']]);
+
+    expect(route('admin.posts.show', $post))
+        ->toBe('http://localhost/admin/posts/3')
+        ->and(route('admin.posts.show', ['post' => $post]))
+        ->toBe('http://localhost/admin/posts/3');
+});
+
 it('matches positional bindings when only some URL defaults are supplied', function () {
     Route::get('/{tenant}/{team:slug}/{post:slug}', Controller::class)
         ->name('tenant.posts.show')

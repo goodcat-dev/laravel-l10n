@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## v0.5.6
+
+Released on _**2026-12-27**_.
+
+### Fixed
+
+- Keeps regular model keys on routes without `lang()` in Laravel releases after 13.49.
+
 ## v0.5.5
 
 Released on _**2026-12-15**_.

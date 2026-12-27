@@ -30,9 +30,9 @@ class LocalizedRouteUrlGenerator extends RouteUrlGenerator
             return parent::formatParameters($route, $parameters);
         }
 
-        $parameters = $this->resolvePositionalParameters($route, $parameters);
+        $parameters = $this->assignParameters($route, $parameters);
 
-        $parameters = $this->resolveBindingFields($route, $parameters);
+        $parameters = $this->resolveLocalizedBindingFields($route, $parameters);
 
         array_walk_recursive($parameters, static function (&$item) {
             $item = enum_value($item);
@@ -45,7 +45,7 @@ class LocalizedRouteUrlGenerator extends RouteUrlGenerator
      * @param  array<int|string, mixed>  $parameters
      * @return array<int|string, mixed>
      */
-    protected function resolvePositionalParameters(Route $route, array $parameters): array
+    protected function assignParameters(Route $route, array $parameters): array
     {
         $bindings = [];
         $required = [];
@@ -129,7 +129,7 @@ class LocalizedRouteUrlGenerator extends RouteUrlGenerator
      * @param  array<int|string, mixed>  $parameters
      * @return array<int|string, mixed>
      */
-    protected function resolveBindingFields(Route $route, array $parameters): array
+    protected function resolveLocalizedBindingFields(Route $route, array $parameters): array
     {
         $missing = [];
 
